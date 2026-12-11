@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FirmaPro Legal</title>
+<meta name="description" content="FirmaPro Legal: el sistema operativo del abogado independiente. Ficha del caso, propuesta, contrato, seguimiento de términos, boletín judicial y libro azul corporativo con portal para el cliente.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--navy:#13294b;--navy2:#1d3a66;--gold:#c9a227;--gold2:#e3c25a;
+--bg:light-dark(#ffffff,#0b1424);--panel:light-dark(#f4f6fa,#121e35);--card:light-dark(#ffffff,#16243f);
+--ink:light-dark(#16213a,#e7ecf5);--muted:light-dark(#5a6680,#9eabc4);--line:light-dark(#dfe4ec,#253555);
+--accent:light-dark(#1d3a66,#e3c25a);--red:#c0392b;--amber:#d08a00;--green:#2e8b57}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;line-height:1.1;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+header{background:var(--navy);color:#fff;display:flex;align-items:center;gap:14px;padding:10px max(16px,2vw);position:sticky;top:0;z-index:20;min-height:64px}
+header .brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:#fff}
+header .brand b{font:700 21px "Inter Tight",sans-serif}
+header .brand span{color:var(--gold2);font-size:13px;display:block;line-height:1.1}
+#nav{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+#nav a,#nav button{background:transparent;border:1px solid transparent;color:#dfe6f3;text-decoration:none;padding:9px 12px;border-radius:8px;font-size:15px;min-height:44px;display:inline-flex;align-items:center}
+#nav a:hover,#nav button:hover{border-color:#ffffff33}
+#nav a.on{background:#ffffff18;color:#fff}
+#nav .cta{background:var(--gold);color:var(--navy);font-weight:600}
+#nav .sb{display:none}
+.wrap{display:grid;grid-template-columns:290px minmax(0,1fr);min-height:calc(100% - 64px)}
+body.solo .wrap{grid-template-columns:minmax(0,1fr)}
+body.solo aside{display:none!important}
+aside{background:var(--panel);border-right:1px solid var(--line);padding:16px;overflow:auto;max-height:calc(100vh - 64px);position:sticky;top:64px}
+aside input{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);font-size:16px}
+.cl{margin-top:14px}
+.cl h4{margin:0 0 4px;font-size:14px}
+.cl a{display:block;text-decoration:none;color:var(--ink);padding:7px 9px;border-radius:7px;font-size:14px;border-left:3px solid transparent}
+.cl a:hover{background:var(--card)}
+.cl a.on{background:var(--card);border-left-color:var(--gold)}
+.cl a.lib{color:var(--accent);font-weight:600}
+.cl small{display:block;color:var(--muted);font-size:13px;font-weight:400}
+.otro{font-size:13px;color:var(--accent);background:none;border:0;padding:6px 9px;min-height:32px;text-align:left}
+main{padding:24px max(16px,3vw) 64px;max-width:1180px;width:100%}
+body.solo main{margin:0 auto}
+.muted{color:var(--muted)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:9px 16px;border-radius:9px;border:1px solid var(--line);background:var(--card);font-weight:500;font-size:15px;text-decoration:none;color:var(--ink)}
+.btn:hover{border-color:var(--navy2)}
+.btn.pri{background:var(--navy);border-color:var(--navy);color:#fff}
+.btn.gold{background:var(--gold);border-color:var(--gold);color:var(--navy);font-weight:600}
+.btn.warn{color:var(--red)}
+.btn.sm{min-height:36px;padding:6px 12px;font-size:14px}
+.btn[disabled]{opacity:.6;cursor:progress}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+label{display:block;font-size:14px;font-weight:600;margin:0 0 5px}
+input[type=text],input[type=email],input[type=password],input[type=date],input[type=number],input[type=url],select,textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);font-size:16px}
+textarea{min-height:100px;resize:vertical;line-height:1.5}
+textarea.doc{min-height:420px;font-family:Georgia,"Times New Roman",serif;font-size:15.5px}
+.field{margin-bottom:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}
+.hero{background:var(--navy);color:#fff;border-radius:14px;padding:clamp(20px,3vw,32px);display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px;align-items:center}
+.hero h1{font-size:clamp(28px,4vw,44px)}
+.hero p{color:#c9d3e6;margin:10px 0 0}
+.figs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.fig{background:#ffffff10;border:1px solid #ffffff22;border-radius:10px;padding:12px 14px;color:#fff;text-decoration:none}
+.fig b{display:block;font:700 34px/1 "Inter Tight",sans-serif;color:var(--gold2)}
+.fig span{font-size:14px;color:#dbe3f1}
+.fig.alert b{color:#ff9d8f}
+.sec{margin-top:26px}
+.sec>h2{font-size:22px;margin-bottom:12px}
+.term{display:grid;grid-template-columns:16px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 4px;border-bottom:1px solid var(--line);text-decoration:none;color:var(--ink)}
+.term:hover{background:var(--panel)}
+.dot{width:14px;height:14px;border-radius:50%;display:inline-block}
+.dot.r{background:var(--red)}.dot.a{background:var(--amber)}.dot.g{background:var(--green)}
+.term .d{text-align:right;font-weight:600;white-space:nowrap}
+.term .d small{display:block;font-weight:400;color:var(--muted)}
+.badge{display:inline-block;font-size:12.5px;padding:2px 8px;border-radius:99px;background:var(--panel);border:1px solid var(--line);color:var(--muted);white-space:nowrap;font-weight:500}
+.badge.nv{background:#fff4d6;border-color:#e9c96b;color:#7a5600}
+.badge.ok{background:#e3f4ea;border-color:#9fd3b4;color:#1e6b41}
+.badge.demo{background:transparent;border-style:dashed}
+.notice{border-left:4px solid var(--gold);background:var(--panel);padding:12px 14px;border-radius:8px;margin:10px 0}
+.notice.red{border-left-color:var(--red)}
+.notice p{margin:4px 0}
+.frag{font-family:Georgia,serif;font-size:14.5px;color:var(--muted);margin:6px 0}
+.steps{display:flex;gap:4px;flex-wrap:wrap;margin:14px 0 18px}
+.steps span{flex:1 1 90px;text-align:center;font-size:13px;padding:7px 6px;border-radius:6px;background:var(--panel);color:var(--muted);border-bottom:3px solid var(--line)}
+.steps span.done{color:var(--ink);border-bottom-color:var(--navy2)}
+.steps span.cur{background:var(--navy);color:#fff;border-bottom-color:var(--gold);font-weight:600}
+.steps span.no{background:#fbe5e2;color:var(--red);border-bottom-color:var(--red)}
+.tabs{display:flex;gap:2px;border-bottom:2px solid var(--line);overflow-x:auto;margin-bottom:18px}
+.tabs button{background:none;border:0;padding:12px 16px;min-height:44px;font-weight:500;color:var(--muted);border-bottom:3px solid transparent;margin-bottom:-2px;white-space:nowrap}
+.tabs button.on{color:var(--ink);border-bottom-color:var(--gold);font-weight:600}
+.head h1{font-size:clamp(26px,3.4vw,38px)}
+.head input.t{font:inherit;border:0;background:none;padding:0;width:100%}
+.log{list-style:none;padding:0;margin:0}
+.log li{padding:9px 0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:150px minmax(0,1fr);gap:10px;font-size:15px}
+.log time{color:var(--muted);font-size:13.5px}
+.res{display:grid;gap:12px}
+.res h3{font-size:15px;margin-bottom:4px;color:var(--accent)}
+.res p{margin:0;white-space:pre-wrap}
+.money{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.money div{background:var(--panel);border-radius:10px;padding:12px}
+.money b{display:block;font:700 24px "Inter Tight",sans-serif}
+.chk{display:flex;gap:10px;align-items:center;font-weight:600;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);min-height:44px}
+.chk input{width:22px;height:22px}
+.mic{display:none}
+body.has-mic .mic{display:inline-flex}
+.mic.live{background:var(--red);border-color:var(--red);color:#fff}
+.partial{color:var(--muted);font-style:italic;font-size:14px;min-height:20px}
+.prog{font-size:14px;color:var(--muted)}
+details.rw{border:1px solid var(--line);border-radius:10px;margin-bottom:10px;background:var(--card)}
+details.rw>summary{padding:12px 14px;cursor:pointer;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;list-style:none}
+details.rw>summary::-webkit-details-marker{display:none}
+details.rw>summary b{font-weight:600}
+details.rw>div{padding:4px 14px 14px;border-top:1px solid var(--line)}
+dl.ro{display:grid;grid-template-columns:200px minmax(0,1fr);gap:6px 14px;margin:12px 0 0}
+dl.ro dt{color:var(--muted);font-size:14px}
+dl.ro dd{margin:0;white-space:pre-wrap}
+.bars div{display:grid;grid-template-columns:minmax(0,1fr) 70px;gap:10px;align-items:center;margin:8px 0}
+.bar{height:26px;background:var(--panel);border-radius:6px;overflow:hidden;position:relative}
+.bar i{display:block;height:100%;background:var(--navy2)}
+.bar span{position:absolute;left:10px;top:3px;font-size:13.5px;color:#fff;font-weight:600;text-shadow:0 1px 2px #0006}
+.login{max-width:420px;margin:6vh auto}
+.login .card{padding:28px}
+.err{color:var(--red);font-size:14px;min-height:20px}
+.up{display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-weight:400;cursor:pointer;margin:0}
+.up input{position:absolute;width:1px;height:1px;opacity:0}
+.up input:focus-visible+.btn{outline:3px solid var(--gold);outline-offset:2px}
+.up .fn{font-size:14px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:12px 18px;border-radius:10px;box-shadow:0 6px 24px #0004;z-index:50;display:none;max-width:90vw}
+#modal{position:fixed;inset:0;background:#0008;display:none;align-items:center;justify-content:center;z-index:60;padding:16px}
+#modal .card{max-width:440px;width:100%}
+.empty{text-align:center;padding:30px 10px}
+.foot{font-size:13px;color:var(--muted);margin-top:40px;border-top:1px solid var(--line);padding-top:12px}
+@media(max-width:860px){
+ .wrap{grid-template-columns:minmax(0,1fr)}
+ aside{display:none;position:fixed;inset:64px 0 0 0;max-height:none;z-index:15}
+ body.side aside{display:block}
+ #nav .sb{display:inline-flex}
+ #nav .hs{display:none}
+ .hero{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:600px){.grid2,.grid3,.money{grid-template-columns:minmax(0,1fr)}.log li,dl.ro{grid-template-columns:minmax(0,1fr);gap:2px}header .brand span{display:none}}
+</style>
+</head>
+<body class="solo">
+<header>
+ <a class="brand" href="#inicio" aria-label="Inicio">
+  <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="8" fill="#c9a227"/><path d="M17 7v20M9 12h16M9 12l-3 8h6zM25 12l-3 8h6zM12 27h10" stroke="#13294b" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <div><b>FirmaPro Legal</b><span>Tu firma de abogados, completa.</span></div>
+ </a>
+ <nav id="nav"></nav>
+</header>
+<div class="wrap">
+ <aside id="side">
+  <input type="text" id="q" placeholder="Buscar cliente o asunto" aria-label="Buscar cliente o asunto">
+  <div id="clist"></div>
+ </aside>
+ <main id="main"><p class="muted">Cargando…</p></main>
+</div>
+<div id="toast" role="status"></div>
+<div id="modal"><div class="card"><p id="mtxt" style="margin-top:0"></p><div class="row" style="justify-content:flex-end"><button class="btn" id="mno">Cancelar</button><button class="btn pri" id="mok">Confirmar</button></div></div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+{
+/* ================= utilidades ================= */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const fmt=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const hoy=()=>fmt(new Date());
+const sumar=n=>{const d=new Date();d.setDate(d.getDate()+n);return fmt(d)};
+const parseF=s=>{const [y,m,d]=String(s).slice(0,10).split('-').map(Number);return new Date(y,m-1,d)};
+const dias=s=>{if(!s)return null;const t=new Date();t.setHours(0,0,0,0);return Math.round((parseF(s)-t)/864e5)};
+const fLarga=s=>s?parseF(s).toLocaleDateString('es-MX',{day:'numeric',month:'long',year:'numeric'}):'';
+const fCorta=s=>s?parseF(s).toLocaleDateString('es-MX',{day:'numeric',month:'short',year:'numeric'}):'';
+const ahora=()=>{const d=new Date();return hoy()+' '+pad(d.getHours())+':'+pad(d.getMinutes())};
+const uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const num=s=>{const n=parseFloat(String(s??'').replace(/[^0-9.]/g,''));return isNaN(n)?0:n};
+const mxn=n=>n.toLocaleString('es-MX',{style:'currency',currency:'MXN',maximumFractionDigits:0});
+const toast=m=>{const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',3800)};
+const ask=(m,ok='Confirmar')=>new Promise(r=>{$('#mtxt').textContent=m;$('#mok').textContent=ok;$('#modal').style.display='flex';$('#mok').focus();
+ const done=v=>{$('#modal').style.display='none';$('#mok').onclick=$('#mno').onclick=null;r(v)};$('#mok').onclick=()=>done(true);$('#mno').onclick=()=>done(false)});
+
+const ETAPAS=['consulta','propuesta','enviada','aceptada','contrato','seguimiento','concluido'];
+const ELAB={consulta:'Consulta',propuesta:'Propuesta',enviada:'Enviada',aceptada:'Aceptada',contrato:'Contrato',seguimiento:'Seguimiento',concluido:'Concluido',noacepto:'No aceptó'};
+const SERV=['Juicio','Contrato','Asesoría','Corporativo','Otro'];
+const EXCL_BASE=['Recursos (apelación, revocación, queja u otros)','Juicio de amparo','Ejecución de sentencia','Segunda instancia','Gastos, derechos y contribuciones','Honorarios de peritos','Copias, certificaciones y publicaciones','Viáticos y traslados fuera de la ciudad'];
+
+/* Libro azul: columnas tomadas del formato de trabajo del despacho */
+const LB={
+ historial:{t:'Historial corporativo',campos:[['no','No.'],['acta','Acta de asamblea'],['fechaActa','Fecha del acta','date'],['instrumento','Escritura o póliza'],['fedatario','Notario o corredor público'],['fechaInstr','Fecha del instrumento','date'],['acto','Acto jurídico'],['denominacion','Denominación social'],['duracion','Duración'],['domicilio','Domicilio'],['admon','Órgano de administración','l'],['facAdmon','Facultades del órgano de administración','l'],['vigilancia','Órgano de vigilancia'],['apoderados','Apoderados','l'],['facApod','Facultades de los apoderados','l'],['capital','Capital social','l'],['tenencia','Tenencia','l'],['registro','Datos de registro','l']],
+  res:r=>`<b>${esc(r.no||'')}${r.no?'. ':''}${esc(r.acto||'Acto sin capturar')}</b><span class="muted">${esc(r.instrumento||'')}${r.fechaInstr?' · '+fCorta(r.fechaInstr):''}</span>`},
+ asambleas:{t:'Asambleas',campos:[['tipo','Tipo de asamblea'],['fecha','Fecha de la asamblea','date'],['protocolizada','Protocolizada en'],['acuerdos','Acuerdos','l'],['obs','Observaciones','l']],
+  res:r=>`<b>${esc(r.tipo||'Asamblea')}</b><span class="muted">${r.fecha?fCorta(r.fecha):'Sin fecha'}${r.protocolizada?' · '+esc(r.protocolizada):''}</span>`},
+ contratos:{t:'Control de contratos',campos:[['acto','Acto jurídico'],['fecha','Fecha de suscripción','date'],['comp1','Compareciente 1'],['rep1','Representante o apoderado 1'],['comp2','Compareciente 2'],['rep2','Representante o apoderado 2'],['otros','Otros comparecientes'],['inicio','Fecha de inicio','date'],['fin','Fecha de terminación','date'],['status','Estatus'],['obs','Observaciones','l']],
+  res:r=>{const n=dias(r.fin);return `<b>${esc(r.acto||'Contrato')}</b><span class="muted">${esc(r.comp2||'')}</span>${r.fin?` <span class="badge"><span class="dot ${semaforo(n,60)}"></span> ${n<0?'Terminó':'Vence'} ${fCorta(r.fin)}</span>`:''}${r.status?` <span class="badge">${esc(r.status)}</span>`:''}`}},
+ socios:{t:'Control de socios',campos:[['nombre','Socio o accionista'],['serie','Serie o calidad'],['instrumento','Instrumento o asamblea'],['fecha','Fecha','date'],['pFijo','Partes o acciones, capital fijo','number'],['pVar','Partes o acciones, capital variable','number'],['capFijo','Capital fijo ($)','number'],['capVar','Capital variable ($)','number']],
+  res:r=>`<b>${esc(r.nombre||'Socio')}</b><span class="muted">${esc(r.serie||'')} · ${mxn(num(r.capFijo)+num(r.capVar))}</span>`}
+};
+
+/* ================= estado ================= */
+let sb=null,user=null,rol='abogado';
+const S={perfil:{},clientes:{},asuntos:{},libros:{},accesos:[],avisos:[]};
+let ruta='inicio',tab='ficha',ltab='historial',preCliente='',filtro='',abierto='';
+const TABLA={perfil:'perfiles',cliente:'clientes',asunto:'asuntos',libro:'libros'};
+const pend={},busy={};
+function guardar(o,render=true){
+ if(o.tipo==='perfil')S.perfil=o;else if(o.tipo==='cliente')S.clientes[o.id]=o;else if(o.tipo==='libro')S.libros[o.id]=o;else S.asuntos[o.id]=o;
+ const k=o.tipo+':'+(o.id||'yo');pend[k]=JSON.parse(JSON.stringify(o));flush(k);
+ if(render)pintar();else pintarLado();
+}
+async function flush(k){
+ if(busy[k])return;busy[k]=1;
+ while(pend[k]){const o=pend[k];delete pend[k];
+  const fila=o.tipo==='perfil'?{id:user.id,datos:o}:{id:o.id,datos:o};
+  const {error}=await sb.from(TABLA[o.tipo]).upsert(fila);
+  if(error)toast('No se pudo guardar: '+error.message)}
+ busy[k]=0;
+}
+async function borrar(o){
+ if(o.tipo==='cliente')delete S.clientes[o.id];else if(o.tipo==='libro')delete S.libros[o.id];else delete S.asuntos[o.id];
+ const {error}=await sb.from(TABLA[o.tipo]).delete().eq('id',o.id);if(error)toast('No se pudo borrar: '+error.message);
+}
+async function cargar(){
+ const datos=r=>{if(r.error)throw r.error;return r.data||[]};
+ if(rol==='cliente'){
+  const l=datos(await sb.from('libros').select('id,datos,updated_at'));
+  S.libros={};for(const x of l){S.libros[x.id]={...x.datos,actualizado:x.updated_at}}return;
+ }
+ const [c,a,l,p,ac,av]=await Promise.all([sb.from('clientes').select('id,datos'),sb.from('asuntos').select('id,datos'),sb.from('libros').select('id,datos,updated_at'),
+  sb.from('perfiles').select('datos').eq('id',user.id).maybeSingle(),sb.from('accesos').select('*').eq('owner',user.id),sb.from('avisos').select('*').order('created_at',{ascending:false}).limit(300)]);
+ S.clientes={};for(const x of datos(c))S.clientes[x.id]=x.datos;
+ S.asuntos={};for(const x of datos(a))S.asuntos[x.id]=x.datos;
+ S.libros={};for(const x of datos(l))S.libros[x.id]={...x.datos,actualizado:x.updated_at};
+ S.perfil=(p.data&&p.data.datos)||{tipo:'perfil'};
+ S.accesos=datos(ac);S.avisos=datos(av);
+}
+async function token(){const {data}=await sb.auth.getSession();return data.session?.access_token||''}
+async function api(path,body,method='POST'){
+ const r=await fetch(path,{method,headers:{'Content-Type':'application/json',Authorization:'Bearer '+await token()},body:body?JSON.stringify(body):undefined});
+ const j=await r.json().catch(()=>({error:'Respuesta no válida del servidor ('+r.status+')'}));
+ if(!r.ok||j.error)throw new Error(j.error||('Error '+r.status));return j;
+}
+
+/* ================= IA (por el servidor, con OpenRouter) ================= */
+/* Fotos y PDF: las fotos se reducen en el celular para que suban rápido (máx. ~4 MB en total) */
+async function leerArchivos(input){
+ const out=[];let total=0;
+ for(const f of [...(input?.files||[])]){
+  let datos;
+  if(f.type==='application/pdf'){
+   if(f.size>3e6)throw new Error(`El PDF «${f.name}» pesa más de 3 MB. Súbelo por partes o toma fotos de las páginas clave.`);
+   datos=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(f)});
+  }else if(f.type.startsWith('image/')){
+   const img=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error(`No se pudo leer la foto «${f.name}». Usa JPG o PNG.`));i.src=URL.createObjectURL(f)});
+   const k=Math.min(1,1800/Math.max(img.width,img.height));const cv=document.createElement('canvas');cv.width=Math.round(img.width*k);cv.height=Math.round(img.height*k);
+   cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);datos=cv.toDataURL('image/jpeg',0.82);URL.revokeObjectURL(img.src);
+  }else throw new Error(`«${f.name}» no es foto ni PDF.`);
+  total+=datos.length;out.push({nombre:f.name,datos});
+ }
+ if(total>4.2e6)throw new Error('Los archivos pesan demasiado juntos. Sube menos páginas a la vez.');
+ return out;
+}
+const nombresArchivos=input=>[...(input?.files||[])].map(f=>f.name).join(', ');
+async function ia(prompt,{json=false,archivos=[]}={}){
+ const {text}=await api('/api/ia',{prompt,archivos:archivos.map(a=>({datos:a.datos}))});
+ if(!json)return text.replace(/\*\*/g,'').trim();
+ const t=text.replace(/```json|```/g,'');const a=t.indexOf('{'),b=t.lastIndexOf('}');
+ if(a<0)throw new Error('La IA no devolvió el formato esperado. Intenta de nuevo.');
+ return JSON.parse(t.slice(a,b+1));
+}
+async function conBoton(btn,fn){
+ const txt=btn.textContent;btn.disabled=true;btn.textContent='Trabajando…';
+ const p=btn.parentElement.querySelector('.prog');const t0=Date.now();
+ const iv=setInterval(()=>{if(p)p.textContent='Redactando… '+Math.round((Date.now()-t0)/1000)+' s'},1000);
+ try{await fn()}catch(e){toast(e.message||'No se pudo completar')}
+ finally{clearInterval(iv);btn.disabled=false;btn.textContent=txt;if(p)p.textContent=''}
+}
+const datosAbogado=()=>{const p=S.perfil;return `Abogado: ${p.nombre||'[NOMBRE DEL ABOGADO]'}; despacho: ${p.despacho||'[DESPACHO]'}; cédula profesional: ${p.cedula||'[CÉDULA]'}; domicilio: ${p.domicilio||'[DOMICILIO]'}; ciudad: ${p.ciudad||'[CIUDAD]'}.`};
+const datosAsunto=a=>{const c=S.clientes[a.cliente]||{};const f=a.ficha||{},g=a.seg||{};return `Cliente: ${c.nombre||'[CLIENTE]'}. Asunto: ${a.titulo}. Tipo de servicio: ${a.servicio}. Materia: ${a.materia||'[MATERIA]'}.
+Hechos: ${f.hechos||''}
+Pretensión: ${f.pretension||''}
+Vía probable: ${f.via||''}
+Contraparte: ${f.contraparte||''}
+Autoridad: ${g.autoridad||'[AUTORIDAD]'}. Expediente: ${g.expediente||'[EXPEDIENTE]'}.
+Lo último que se hizo: ${g.ultimo||''}. Lo que sigue: ${g.sigue||''}.
+Honorarios pactados: ${g.total?mxn(num(g.total)):'[MONTO]'}. Pagado: ${mxn(num(g.pagado))}. Saldo: ${g.total?mxn(num(g.total)-num(g.pagado)):'[SALDO]'}.`};
+
+/* ================= dictado por voz (Chrome) ================= */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let rec=null,micTarget='';
+if(SR){document.body.classList.add('has-mic');rec=new SR();rec.lang='es-MX';rec.continuous=true;rec.interimResults=true;
+ rec.onresult=e=>{let parcial='';for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i];
+   if(r.isFinal){const ta=document.getElementById(micTarget);if(ta){ta.value=(ta.value?ta.value.trimEnd()+' ':'')+r[0].transcript.trim();ta.dispatchEvent(new Event('input',{bubbles:true}))}}else parcial+=r[0].transcript}
+  const p=$('#partial');if(p)p.textContent=parcial};
+ rec.onstart=()=>document.querySelectorAll('.mic').forEach(b=>{b.classList.add('live');b.textContent='Detener dictado'});
+ rec.onend=()=>{document.querySelectorAll('.mic').forEach(b=>{b.classList.remove('live');b.textContent='Dictar'});const p=$('#partial');if(p)p.textContent=''};
+ rec.onerror=e=>{if(e.error==='not-allowed')toast('Permite el micrófono en el navegador para dictar')};
+}
+
+/* ================= documentos Word ================= */
+function armarPropuesta(a,p){
+ const c=S.clientes[a.cliente]||{},pf=S.perfil;
+ const exc=[...EXCL_BASE];for(const e of (p.exclusiones||[]))if(!exc.some(x=>x.toLowerCase().slice(0,12)===String(e).toLowerCase().slice(0,12)))exc.push(e);
+ const hon=a.honorarios?(num(a.honorarios)?mxn(num(a.honorarios)):a.honorarios):'[MONTO]';
+ return `PROPUESTA DE SERVICIOS PROFESIONALES
+
+${pf.ciudad||'[CIUDAD]'}, a ${fLarga(hoy())}.
+
+${c.nombre||'[CLIENTE]'}
+P r e s e n t e.
+
+Le agradezco la confianza. Con base en lo que me platicó, le presento mi propuesta para atender su asunto: ${a.titulo}.
+
+ALCANCE DEL SERVICIO
+${(p.etapas||[]).map((e,i)=>`${i+1}. ${e.nombre}. ${e.detalle}`).join('\n')}
+
+LO QUE NO INCLUYE ESTA PROPUESTA
+${exc.map(e=>'• '+e).join('\n')}
+Cualquiera de estos servicios se cotizará por separado si llega a necesitarse.
+
+HONORARIOS
+${hon} (más IVA, en su caso).
+
+FORMA DE PAGO
+${p.forma_pago||'[FORMA DE PAGO]'}
+
+VIGENCIA
+Esta propuesta tiene una vigencia de ${p.vigencia||'15 días naturales'} a partir de su fecha.
+
+Quedo a sus órdenes para cualquier duda.
+
+Atentamente,
+
+${pf.nombre||'[NOMBRE DEL ABOGADO]'}
+${pf.despacho?pf.despacho+'\n':''}Cédula profesional ${pf.cedula||'[CÉDULA]'}`;
+}
+const X=s=>String(s).replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g,'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+async function docx(texto){
+ const lin=String(texto).replace(/\r/g,'').split('\n');
+ const p=(t,b,c)=>`<w:p><w:pPr><w:jc w:val="${c?'center':'both'}"/><w:spacing w:after="120" w:line="300" w:lineRule="auto"/></w:pPr>${t?`<w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>${b?'<w:b/>':''}<w:sz w:val="23"/></w:rPr><w:t xml:space="preserve">${X(t)}</w:t></w:r>`:''}</w:p>`;
+ const body=lin.map((l,i)=>{const t=l.trim();const tit=t.length>2&&t.length<95&&t===t.toUpperCase()&&/[A-ZÁÉÍÓÚÑ]{3}/.test(t);return p(l,tit,i===0&&tit)}).join('');
+ const z=new JSZip();
+ z.file('[Content_Types].xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>');
+ z.file('_rels/.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>');
+ z.file('word/document.xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${body}<w:sectPr><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1418" w:right="1418" w:bottom="1418" w:left="1701" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr></w:body></w:document>`);
+ return z.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
+}
+async function bajarWord(texto,nombre){
+ if(!String(texto).trim()){toast('No hay texto para descargar');return}
+ const blob=await docx(texto);const u=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=u;a.download=nombre.replace(/[\\/:*?"<>|]/g,'').slice(0,120)+'.docx';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);
+}
+function copiar(t){navigator.clipboard.writeText(t).then(()=>toast('Copiado'),()=>toast('No se pudo copiar: selecciona el texto y cópialo'))}
+
+/* ================= pintar ================= */
+const nomCli=a=>(S.clientes[a.cliente]||{}).nombre||'Cliente';
+const semaforo=(n,lim=7)=>n==null?'':n<=Math.min(3,lim)?'r':n<=lim?'a':'g';
+const cuando=n=>n<0?`Venció hace ${-n} día${n===-1?'':'s'}`:n===0?'Vence hoy':n===1?'Vence mañana':`En ${n} días`;
+function pintarNav(){
+ const n=$('#nav');
+ if(!user){n.innerHTML='';return}
+ n.innerHTML=rol==='cliente'?`<button data-act="salir">Cerrar sesión</button>`:
+ `<button class="sb" data-act="side">Clientes</button><a href="#inicio" data-nav="inicio">Inicio</a><a href="#datos" data-nav="datos" class="hs">Mis datos</a><a href="#nueva" class="cta" data-nav="nueva">Nueva consulta</a><button data-act="salir" class="hs">Salir</button>`;
+ n.querySelectorAll('a').forEach(a=>a.classList.toggle('on',a.dataset.nav===ruta));
+}
+function pintarLado(){
+ if(rol!=='abogado'||!user)return;
+ const q=filtro.toLowerCase();
+ const cls=Object.values(S.clientes).sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));
+ const html=cls.map(c=>{
+  const as=Object.values(S.asuntos).filter(a=>a.cliente===c.id).sort((a,b)=>b.creado.localeCompare(a.creado));
+  const lb=Object.values(S.libros).find(l=>l.cliente===c.id);
+  if(q&&!c.nombre.toLowerCase().includes(q)&&!as.some(a=>a.titulo.toLowerCase().includes(q)))return '';
+  return `<div class="cl"><h4><a href="#${c.id}" class="${ruta===c.id?'on':''}" style="font-weight:700;padding:5px 9px">${esc(c.nombre)}</a></h4>${lb?`<a href="#${lb.id}" class="lib ${ruta===lb.id?'on':''}">Libro azul</a>`:''}${as.map(a=>{const n=a.etapa==='seguimiento'&&a.seg?.termino?dias(a.seg.termino):null;
+   return `<a href="#${a.id}" class="${ruta===a.id?'on':''}">${esc(a.titulo)}<small>${ELAB[a.etapa]}${n!=null?' · '+cuando(n).toLowerCase():''}</small></a>`}).join('')}
+   <button class="otro" data-act="otro" data-c="${c.id}">+ Otro asunto para este cliente</button>${lb?'':`<button class="otro" data-act="mk-libro" data-c="${c.id}">+ Libro azul (empresa)</button>`}</div>`}).join('');
+ $('#clist').innerHTML=html||`<p class="muted" style="font-size:14px;margin-top:14px">${cls.length?'Sin resultados.':'Aún no tienes clientes. Empieza con una nueva consulta.'}</p>`;
+}
+function pintar(){
+ pintarNav();
+ const m=$('#main');
+ if(!user){document.body.classList.add('solo');m.innerHTML=vLogin();return}
+ ruta=(location.hash||'').slice(1);
+ if(rol==='cliente'){document.body.classList.add('solo');const ls=Object.values(S.libros);
+  if(S.libros[ruta])m.innerHTML=vLibro(S.libros[ruta],true);
+  else if(ls.length===1)m.innerHTML=vLibro(ls[0],true);
+  else m.innerHTML=vPortal(ls);return}
+ document.body.classList.remove('solo');
+ if(!ruta)ruta='inicio';
+ pintarLado();pintarNav();
+ if(ruta==='nueva')m.innerHTML=vNueva();
+ else if(ruta==='datos')m.innerHTML=vDatos();
+ else if(S.asuntos[ruta])m.innerHTML=vAsunto(S.asuntos[ruta]);
+ else if(S.libros[ruta])m.innerHTML=vLibro(S.libros[ruta],false);
+ else if(S.clientes[ruta])m.innerHTML=vCliente(S.clientes[ruta]);
+ else{ruta='inicio';m.innerHTML=vInicio()}
+ document.body.classList.remove('side');
+}
+window.addEventListener('hashchange',()=>{pintar();window.scrollTo(0,0)});
+
+function vLogin(){
+ return `<div class="login"><div class="card"><h1 style="font-size:30px">Entrar</h1><p class="muted">Abogados y clientes entran aquí con su correo y contraseña.</p>
+ <form id="flogin"><div class="field"><label for="lg-e">Correo</label><input type="email" id="lg-e" autocomplete="username" required></div>
+ <div class="field"><label for="lg-p">Contraseña</label><input type="password" id="lg-p" autocomplete="current-password" required></div>
+ <div class="err" id="lg-err"></div><button class="btn pri" style="width:100%">Entrar</button></form></div>
+ <p class="muted" style="font-size:14px;text-align:center">¿Eres cliente de un despacho? Tu abogado te da tu usuario y contraseña.</p></div>`;
+}
+function vPortal(ls){
+ return `<div class="head"><h1>Tu información corporativa</h1><p class="muted">Consulta el libro azul de tu empresa, actualizado por tu abogado.</p></div>
+ ${ls.length?ls.map(l=>`<a class="term" href="#${l.id}"><span class="dot g"></span><span><b>${esc(l.empresa)}</b><br><span class="muted">Actualizado ${esc(fLarga((l.actualizado||'').slice(0,10)))}</span></span><span class="d">Abrir</span></a>`).join(''):
+ '<div class="card empty"><h2>Aún no tienes un libro azul asignado.</h2><p class="muted">Pide a tu abogado que te dé acceso.</p></div>'}`;
+}
+
+function vInicio(){
+ const as=Object.values(S.asuntos);
+ if(!as.length&&!Object.keys(S.libros).length)return `<div class="hero"><div><h1>Tu despacho está listo.</h1><p>Platícale a FirmaPro lo que te contó tu cliente. En un minuto tienes la ficha del caso, la propuesta de honorarios y, cuando acepte, el contrato. Después, cada acuerdo se convierte en término, mensaje al cliente y escrito, y el boletín se revisa solo cada mañana.</p>
+  <div class="row" style="margin-top:18px"><a class="btn gold" href="#nueva">Nueva consulta</a><button class="btn" data-act="demo">Cargar ejemplo ficticio</button></div></div>
+  <div class="figs">${['Consulta','Propuesta','Contrato','Seguimiento'].map((t,i)=>`<div class="fig"><b>${i+1}</b><span>${t}</span></div>`).join('')}</div></div>
+  ${!S.perfil.nombre?`<p class="notice">Antes de tu primera propuesta, llena <a href="#datos">Mis datos</a> para que tu nombre y cédula salgan en los documentos.</p>`:''}${pie()}`;
+ const seg=as.filter(a=>a.etapa==='seguimiento');
+ const conT=seg.filter(a=>a.seg?.termino).map(a=>({a,n:dias(a.seg.termino)})).sort((x,y)=>x.n-y.n);
+ const t7=conT.filter(x=>x.n<=7),nv=conT.filter(x=>!x.a.seg.verificado);
+ const pc=as.filter(a=>a.etapa==='propuesta'||a.etapa==='enviada');
+ const sc=as.filter(a=>a.etapa==='aceptada'||a.etapa==='contrato');
+ const av=S.avisos.filter(x=>!x.visto&&S.asuntos[x.asunto_id]);
+ const cv=[];for(const l of Object.values(S.libros))(l.contratos||[]).forEach(c=>{const n=dias(c.fin);if(n!=null&&n>=-15&&n<=60)cv.push({l,c,n})});cv.sort((a,b)=>a.n-b.n);
+ const anio=new Date().getFullYear(),mes=new Date().getMonth()+1;
+ const asam=mes>4?Object.values(S.libros).filter(l=>!(l.asambleas||[]).some(x=>/ordinaria/i.test(x.tipo||'')&&!/extra/i.test(x.tipo||'')&&String(x.fecha).startsWith(String(anio)))):[];
+ const p=S.perfil.nombre?S.perfil.nombre.split(' ').slice(0,2).join(' '):'';
+ return `<div class="hero"><div><h1>${av.length?`${av.length} asunto${av.length>1?'s':''} en el boletín${t7.length?` y ${t7.length} término${t7.length>1?'s':''} esta semana`:''}.`:t7.length?`${t7.length} término${t7.length>1?'s':''} esta semana${nv.length?`, ${nv.length} sin verificar`:''}.`:'Sin términos urgentes esta semana.'}</h1>
+  <p>${p?esc(p)+', este':'Este'} es el estado de tu despacho al ${fLarga(hoy())}.</p>
+  <div class="row" style="margin-top:16px"><a class="btn gold" href="#nueva">Nueva consulta</a></div></div>
+  <div class="figs">
+   <a class="fig" href="#terminos"><b>${seg.length}</b><span>Asuntos en seguimiento</span></a>
+   <a class="fig ${t7.length?'alert':''}" href="#terminos"><b>${t7.length}</b><span>Términos en 7 días</span></a>
+   <a class="fig ${nv.length?'alert':''}" href="#terminos"><b>${nv.length}</b><span>Términos sin verificar</span></a>
+   <a class="fig" href="#porcerrar"><b>${pc.length}</b><span>Propuestas por cerrar</span></a>
+  </div></div>
+  ${av.map(x=>{const a=S.asuntos[x.asunto_id];return `<div class="notice red"><p><b>Tu asunto salió en el boletín del ${esc(fLarga(x.dia))}:</b> ${esc(a.titulo)} · ${esc(nomCli(a))}</p><p class="frag">${esc(x.fragmento||'')}</p>
+   <div class="row"><a class="btn sm pri" href="#${a.id}" data-tab="seguimiento">Ir a «Me notificaron»</a><button class="btn sm" data-act="visto" data-id="${x.id}">Marcar como visto</button></div></div>`}).join('')}
+  ${sc.map(a=>`<p class="notice red"><b>${esc(nomCli(a))}</b> aceptó la propuesta de «${esc(a.titulo)}» y aún no firma contrato. <a href="#${a.id}" data-tab="contrato">Preparar contrato</a></p>`).join('')}
+  <div class="sec" id="terminos"><h2>Términos</h2>${conT.length?conT.map(({a,n})=>`<a class="term" href="#${a.id}" data-tab="seguimiento"><span class="dot ${semaforo(n)}"></span>
+   <span><b>${esc(a.seg.terminoDesc||'Término')}</b><br><span class="muted">${esc(nomCli(a))} · ${esc(a.titulo)}</span> ${a.seg.verificado?'<span class="badge ok">Verificado</span>':'<span class="badge nv">Sin verificar</span>'}</span>
+   <span class="d">${fCorta(a.seg.termino)}<small>${cuando(n)}</small></span></a>`).join(''):'<p class="muted">No hay términos capturados.</p>'}</div>
+  <div class="sec" id="porcerrar"><h2>Propuestas por cerrar</h2>${pc.length?pc.map(a=>`<a class="term" href="#${a.id}" data-tab="propuesta"><span class="dot" style="background:var(--gold)"></span><span><b>${esc(a.titulo)}</b><br><span class="muted">${esc(nomCli(a))}</span></span><span class="d">${ELAB[a.etapa]}<small>${fCorta(a.creado.slice(0,10))}</small></span></a>`).join(''):'<p class="muted">Ninguna pendiente.</p>'}</div>
+  ${cv.length||asam.length?`<div class="sec"><h2>Empresas: libro azul</h2>
+   ${asam.map(l=>`<p class="notice"><b>${esc(l.empresa)}</b>: no hay asamblea ordinaria anual registrada en ${anio} [VERIFICAR]. <a href="#${l.id}" data-ltab="asambleas">Ver asambleas</a></p>`).join('')}
+   ${cv.map(({l,c,n})=>`<a class="term" href="#${l.id}" data-ltab="contratos"><span class="dot ${semaforo(n,30)}"></span><span><b>${esc(c.acto||'Contrato')}</b><br><span class="muted">${esc(l.empresa)}${c.comp2?' · '+esc(c.comp2):''}</span></span><span class="d">${fCorta(c.fin)}<small>${n<0?'Terminó':cuando(n).replace('Vence','Termina')}</small></span></a>`).join('')}</div>`:''}
+  ${pie()}`;
+}
+const pie=()=>`<div class="foot row" style="justify-content:space-between"><span>Tus datos se guardan en tu propia base de datos. La IA propone; tú decides.</span>
+ <span class="row"><button class="btn" data-act="demo">Cargar ejemplo ficticio</button>${Object.values(S.asuntos).some(a=>a.demo)||Object.values(S.libros).some(l=>l.demo)?'<button class="btn warn" data-act="demo-x">Quitar ejemplos</button>':''}</span></div>`;
+
+function vNueva(){
+ const cls=Object.values(S.clientes).sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));
+ return `<div class="head"><h1>Nueva consulta</h1><p class="muted">Pega o dicta lo que te platicó el cliente, en tus propias palabras.</p></div>
+ <div class="card"><div class="grid2">
+  <div class="field"><label for="nc-cli">Cliente</label><select id="nc-cli"><option value="">Cliente nuevo</option>${cls.map(c=>`<option value="${c.id}" ${c.id===preCliente?'selected':''}>${esc(c.nombre)}</option>`).join('')}</select></div>
+  <div class="field" id="nc-nuevo" ${preCliente?'hidden':''}><label for="nc-nom">Nombre del cliente nuevo</label><input type="text" id="nc-nom" placeholder="Nombre o razón social"></div>
+  <div class="field"><label for="nc-serv">Tipo de servicio</label><select id="nc-serv">${SERV.map(s=>`<option>${s}</option>`).join('')}</select></div>
+  <div class="field"><label for="nc-hon">Honorarios (opcional)</label><input type="text" id="nc-hon" inputmode="decimal" placeholder="Si lo dejas vacío, la propuesta dirá [MONTO]"></div>
+ </div>
+ <div class="field"><div class="row" style="justify-content:space-between"><label for="nc-txt">La plática del cliente</label><span class="row"><button class="btn mic" data-act="mic" data-t="nc-txt">Dictar</button><button class="btn" data-act="ej-platica">Usar plática de ejemplo</button></span></div>
+  <textarea id="nc-txt" style="min-height:200px" placeholder="Ejemplo: vino la señora… rentó un local… dejó de pagar desde…"></textarea><div class="partial" id="partial"></div></div>
+ <div class="row"><button class="btn pri" data-act="gen">Generar ficha y propuesta</button><span class="prog"></span></div></div>`;
+}
+function vDatos(){
+ const p=S.perfil;const f=(k,l,ph)=>`<div class="field"><label for="pf-${k}">${l}</label><input type="text" id="pf-${k}" data-pf="${k}" value="${esc(p[k]||'')}" placeholder="${ph}"></div>`;
+ return `<div class="head"><h1>Mis datos</h1><p class="muted">Aparecen en tus propuestas y contratos. Se guardan al escribir.</p></div>
+ <div class="card"><div class="grid2">${f('nombre','Nombre completo','Lic. Nombre Apellido')}${f('despacho','Despacho','Nombre del despacho (opcional)')}${f('cedula','Cédula profesional','Número de cédula')}${f('ciudad','Ciudad','Guadalajara, Jalisco')}</div>
+ ${f('domicilio','Domicilio profesional','Calle, número, colonia, código postal')}${f('contacto','Teléfono y correo','Para firmar tus mensajes')}</div>${pie()}`;
+}
+function vAsunto(a){
+ const i=ETAPAS.indexOf(a.etapa);
+ const steps=ETAPAS.map((e,k)=>{let c='';if(a.etapa==='noacepto'){c=k<=2?'done':'';if(k===3)return '<span class="no">No aceptó</span>'}else c=k<i?'done':k===i?'cur':'';return `<span class="${c}">${ELAB[e]}</span>`}).join('');
+ const T=[['ficha','Ficha'],['propuesta','Propuesta'],['contrato','Contrato'],['seguimiento','Seguimiento'],['borradores','Borradores']];
+ const body={ficha:tFicha,propuesta:tProp,contrato:tContrato,seguimiento:tSeg,borradores:tBorr}[tab](a);
+ return `<div class="head"><p class="muted" style="margin:0"><a href="#${a.cliente}" style="color:inherit">${esc(nomCli(a))}</a> · ${esc(a.servicio)}${a.materia?' · '+esc(a.materia):''} ${a.demo?'<span class="badge demo">Ejemplo ficticio</span>':''}</p>
+ <h1><input class="t" type="text" data-f="titulo" value="${esc(a.titulo)}" aria-label="Título del asunto"></h1></div>
+ <div class="steps">${steps}</div>
+ <div class="tabs" role="tablist">${T.map(([k,l])=>`<button role="tab" data-tabb="${k}" class="${tab===k?'on':''}">${l}</button>`).join('')}</div>
+ <div>${body}</div>`;
+}
+const ta=(path,val,lab,h='',cls='')=>`<div class="field"><label for="f-${path}">${lab}</label><textarea id="f-${path}" data-f="${path}" class="${cls}" ${h?`style="min-height:${h}px"`:''}>${esc(val||'')}</textarea></div>`;
+function tFicha(a){const f=a.ficha||{};
+ return `<div class="grid2"><div>${ta('ficha.hechos',f.hechos,'Hechos en orden','220')}${ta('ficha.pretension',f.pretension,'Lo que quiere el cliente','90')}</div>
+ <div>${ta('ficha.via',f.via,'Vía probable','90')}${ta('ficha.contraparte',f.contraparte,'Contraparte','70')}${ta('ficha.urgencias',f.urgencias,'Urgencias: plazos que podrían estar corriendo','110')}</div></div>
+ ${ta('ficha.documentos',f.documentos,'Documentos que hay que pedirle (uno por renglón)','140')}
+ <div class="row"><button class="btn pri" data-act="wa">Copiar lista para WhatsApp</button><button class="btn" data-tabb="propuesta">Ver propuesta</button></div>
+ <details style="margin-top:18px"><summary class="muted">La plática original</summary><p style="white-space:pre-wrap">${esc(a.platica||'')}</p></details>`}
+function tProp(a){const e=a.etapa;
+ return `${e==='noacepto'?'<p class="notice red">El cliente no aceptó esta propuesta. El asunto queda registrado.</p>':''}
+ ${ta('propuestaTxt',a.propuestaTxt,'Propuesta económica (editable)','','doc')}
+ <div class="row"><button class="btn" data-act="copy" data-src="f-propuestaTxt">Copiar</button><button class="btn" data-act="word" data-src="f-propuestaTxt" data-n="Propuesta">Descargar Word</button>
+ ${['consulta','propuesta'].includes(e)?'<button class="btn pri" data-act="etapa" data-e="enviada">Marcar enviada</button>':''}
+ ${['consulta','propuesta','enviada'].includes(e)?'<button class="btn gold" data-act="etapa" data-e="aceptada">El cliente aceptó</button><button class="btn warn" data-act="etapa" data-e="noacepto">No aceptó</button>':''}
+ ${e==='noacepto'?'<button class="btn" data-act="etapa" data-e="enviada">Reabrir propuesta</button>':''}</div>`}
+function tContrato(a){
+ if(ETAPAS.indexOf(a.etapa)<3)return `<div class="card empty"><h2>Primero, que el cliente acepte.</h2><p class="muted">El contrato se elabora con el mismo alcance y las mismas exclusiones de la propuesta.</p><button class="btn" data-tabb="propuesta">Ir a la propuesta</button></div>`;
+ if(!a.contratoTxt)return `<div class="card empty"><h2>El cliente aceptó. Falta el contrato.</h2><p class="muted">Contrato de prestación de servicios profesionales con el mismo alcance y exclusiones de la propuesta.</p><div class="row" style="justify-content:center"><button class="btn pri" data-act="gen-contrato">Elaborar contrato</button><span class="prog"></span></div></div>`;
+ return `${ta('contratoTxt',a.contratoTxt,'Contrato de prestación de servicios profesionales (editable)','','doc')}
+ <div class="row"><button class="btn" data-act="copy" data-src="f-contratoTxt">Copiar</button><button class="btn" data-act="word" data-src="f-contratoTxt" data-n="Contrato de servicios">Descargar Word</button>
+ <button class="btn" data-act="gen-contrato">Volver a elaborar</button>
+ ${a.etapa==='aceptada'||a.etapa==='contrato'?'<button class="btn gold" data-act="firmado">Contrato firmado: iniciar seguimiento</button>':''}<span class="prog"></span></div>`}
+function tSeg(a){
+ if(ETAPAS.indexOf(a.etapa)<5)return `<div class="card empty"><h2>El seguimiento empieza al firmar el contrato.</h2><button class="btn" data-tabb="contrato">Ir al contrato</button></div>`;
+ const g=a.seg||{},n=dias(g.termino),r=a.notif;const tot=num(g.total),pag=num(g.pagado);
+ const avs=S.avisos.filter(x=>x.asunto_id===a.id);
+ const inp=(k,l,t='text',ph='')=>`<div class="field"><label for="f-seg.${k}">${l}</label><input type="${t}" id="f-seg.${k}" data-f="seg.${k}" value="${esc(g[k]||'')}" placeholder="${ph}"></div>`;
+ return `<div class="grid2"><div class="card">${inp('autoridad','Autoridad')}${inp('expediente','Expediente')}
+  ${ta('seg.ultimo',g.ultimo,'Lo último que se hizo','80')}${ta('seg.sigue',g.sigue,'Lo que sigue','80')}</div>
+ <div class="card"><div class="grid2">${inp('termino','Término','date')}${inp('terminoDesc','Para qué')}</div>
+  ${g.termino?`<p style="margin:0 0 10px"><span class="dot ${semaforo(n)}" style="vertical-align:middle"></span> <b>${cuando(n)}</b></p>`:''}
+  ${g.computo?`<p class="muted" style="font-size:14px;white-space:pre-wrap;margin-top:0">Cómputo propuesto: ${esc(g.computo)}</p>`:''}
+  <label class="chk"><input type="checkbox" data-act="verif" ${g.verificado?'checked':''}> Verifiqué el término</label>
+  <p class="muted" style="font-size:13.5px">Solo tú marcas esta casilla. La IA nunca la marca.</p>
+  <div class="money" style="margin-top:12px"><div><span class="muted">Honorarios</span><b>${tot?mxn(tot):'—'}</b></div><div><span class="muted">Pagado</span><b>${mxn(pag)}</b></div><div><span class="muted">Saldo</span><b style="color:${tot-pag>0?'var(--red)':'inherit'}">${tot?mxn(tot-pag):'—'}</b></div></div>
+  <div class="grid2" style="margin-top:10px">${inp('total','Honorarios pactados','number')}<div class="field"><label for="pago">Registrar pago</label><div class="row" style="flex-wrap:nowrap"><input type="number" id="pago" placeholder="Monto"><button class="btn" data-act="pago">Agregar</button></div></div></div></div></div>
+ <div class="sec card"><h2>Boletín judicial</h2><p class="muted">Cada mañana, después de las 10:00, FirmaPro revisa este boletín y te avisa en Inicio si aparece tu expediente o tus partes.</p>
+  <div class="grid2">${inp('boletin','Enlace público del boletín','url','https://…')}${inp('buscar','Buscar además (partes, separadas por coma)','text','Ej.: Ruiz Ortega, Pérez Ramos')}</div>
+  <div class="row"><button class="btn" data-act="vigilar">Revisar boletín ahora</button><span class="prog" id="vg-res"></span></div>
+  ${avs.length?`<ul class="log" style="margin-top:12px">${avs.map(x=>`<li><time>${esc(fCorta(x.dia))}</time><span>Apareció en el boletín.<span class="frag" style="display:block">${esc(x.fragmento||'')}</span></span></li>`).join('')}</ul>`:''}</div>
+ <div class="sec card"><h2>Me notificaron</h2><p class="muted">Pega el acuerdo y la fecha en que te notificaron. Se actualizan lo último, lo que sigue, el término (sin verificar) y la bitácora.</p>
+  <div class="field"><b style="display:block;font-size:14px;margin-bottom:5px">Foto o PDF del acuerdo</b><label class="up"><input type="file" id="nt-file" accept="image/*,application/pdf" multiple><span class="btn gold">Subir foto o PDF</span><span class="muted fn" id="nt-fn">En el juzgado, tómale foto con el celular. Si te llegó por correo, sube el PDF.</span></label></div>
+  <div class="field"><div class="row" style="justify-content:space-between"><label for="nt-txt">O pega o dicta el texto del acuerdo</label><span class="row"><button class="btn mic" data-act="mic" data-t="nt-txt">Dictar</button>${a.demo?'<button class="btn" data-act="ej-acuerdo">Usar acuerdo de ejemplo</button>':''}</span></div><textarea id="nt-txt" style="min-height:130px"></textarea><div class="partial" id="partial"></div></div>
+  <div class="row" style="align-items:flex-end"><div class="field" style="margin:0"><label for="nt-f">Fecha de notificación</label><input type="date" id="nt-f" value="${hoy()}"></div><button class="btn pri" data-act="notif">Analizar acuerdo</button><span class="prog"></span></div>
+  ${r?`<div class="res" style="margin-top:18px">
+   ${r.texto_acuerdo?`<details><summary class="muted">Texto del acuerdo que leyó la IA</summary><p class="frag" style="white-space:pre-wrap">${esc(r.texto_acuerdo)}</p></details>`:''}
+   <div><h3>Qué se acordó</h3><p>${esc(r.acordado)}</p></div><div><h3>Qué te toca</h3><p>${esc(r.me_toca)}</p></div>
+   <div class="notice"><h3>Término propuesto <span class="badge nv">Sin verificar</span></h3><p><b>${r.termino_propuesto?fLarga(r.termino_propuesto):'[FECHA]'}</b> · ${esc(r.plazo_acuerdo||'')}</p><p class="muted" style="font-size:14px">${esc(r.computo||'')}</p></div>
+   <div><h3>Lo que sigue</h3><p>${esc(r.lo_que_sigue)}</p></div>
+   <div><h3>Mensaje para el cliente</h3><p id="nt-msg">${esc(r.mensaje_cliente)}</p><button class="btn" data-act="copy" data-src="nt-msg" style="margin-top:6px">Copiar mensaje</button></div>
+   ${r.escrito?`<div><h3>Borrador del escrito</h3><textarea class="doc" id="nt-esc" style="min-height:300px">${esc(r.escrito)}</textarea><div class="row"><button class="btn" data-act="copy" data-src="nt-esc">Copiar</button><button class="btn" data-act="word" data-src="nt-esc" data-n="Escrito">Descargar Word</button></div></div>`:''}
+  </div>`:''}</div>
+ <div class="sec card"><h2>Bitácora</h2><div class="row" style="flex-wrap:nowrap;margin-bottom:10px"><input type="text" id="nota" placeholder="Anotar algo en la bitácora"><button class="btn" data-act="nota">Anotar</button></div>
+  <ul class="log">${(a.bitacora||[]).slice().reverse().map(b=>`<li><time>${esc(b.t)}</time><span>${esc(b.txt)}</span></li>`).join('')}</ul></div>
+ <div class="row" style="margin-top:18px">${a.etapa==='seguimiento'?'<button class="btn" data-act="concluir">Concluir asunto</button>':'<button class="btn" data-act="reabrir">Reabrir seguimiento</button>'}</div>`}
+function tBorr(a){const b=a.borrador||{};const tipos=['Informe al cliente','Escrito de trámite','Mensaje de cobro','Correo al cliente'];
+ return `<div class="card"><div class="grid2"><div class="field"><label for="br-t">Qué necesitas</label><select id="br-t">${tipos.map(t=>`<option ${b.tipo===t?'selected':''}>${t}</option>`).join('')}</select></div>
+ <div class="field"><label for="br-i">Instrucción (opcional)</label><input type="text" id="br-i" placeholder="Ej.: pedir copia de la credencial; tono formal" value="${esc(b.instr||'')}"></div></div>
+ <div class="row"><button class="btn pri" data-act="borr">Generar borrador</button><span class="prog"></span></div></div>
+ ${b.txt?`<div class="sec">${ta('borrador.txt',b.txt,b.tipo||'Borrador','','doc')}<div class="row"><button class="btn" data-act="copy" data-src="f-borrador.txt">Copiar</button><button class="btn" data-act="word" data-src="f-borrador.txt" data-n="${esc(b.tipo||'Borrador')}">Descargar Word</button><button class="btn" data-act="borr-log">Anotar en la bitácora</button></div></div>`:''}`}
+
+/* ---------- cliente: todos sus asuntos y reporte quincenal ---------- */
+function vCliente(c){
+ const as=Object.values(S.asuntos).filter(a=>a.cliente===c.id).sort((a,b)=>b.creado.localeCompare(a.creado));
+ const lb=Object.values(S.libros).find(l=>l.cliente===c.id);
+ const tot=as.reduce((s,a)=>s+num(a.seg?.total),0),pag=as.reduce((s,a)=>s+num(a.seg?.pagado),0);
+ const r=c.reporte||{};
+ return `<div class="head"><p class="muted" style="margin:0">Cliente ${c.demo?'<span class="badge demo">Ejemplo ficticio</span>':''}</p><h1>${esc(c.nombre)}</h1></div>
+ <div class="money" style="margin:18px 0"><div><span class="muted">Honorarios pactados</span><b>${mxn(tot)}</b></div><div><span class="muted">Pagado</span><b>${mxn(pag)}</b></div><div><span class="muted">Saldo</span><b style="color:${tot-pag>0?'var(--red)':'inherit'}">${mxn(tot-pag)}</b></div></div>
+ <div class="sec"><h2>Asuntos</h2>${as.map(a=>{const n=a.seg?.termino&&a.etapa==='seguimiento'?dias(a.seg.termino):null;return `<a class="term" href="#${a.id}"><span class="dot ${n!=null?semaforo(n):''}" style="${n==null?'background:var(--line)':''}"></span><span><b>${esc(a.titulo)}</b><br><span class="muted">${esc(a.materia||a.servicio)} · ${ELAB[a.etapa]}${a.seg?.expediente?' · Exp. '+esc(a.seg.expediente):''}</span></span><span class="d">${n!=null?fCorta(a.seg.termino)+'<small>'+cuando(n)+'</small>':''}</span></a>`}).join('')||'<p class="muted">Sin asuntos.</p>'}
+  ${lb?`<a class="term" href="#${lb.id}"><span class="dot" style="background:var(--gold)"></span><span><b>Libro azul</b><br><span class="muted">Corporativo · actualizado ${esc(lb.act||'')}</span></span><span class="d">Abrir</span></a>`:''}
+  <div class="row" style="margin-top:12px"><button class="btn" data-act="otro" data-c="${c.id}">+ Otro asunto</button>${lb?'':`<button class="btn" data-act="mk-libro" data-c="${c.id}">+ Libro azul (empresa)</button>`}</div></div>
+ <div class="sec card"><h2>Reporte quincenal</h2><p class="muted">Junta en un solo documento todos los asuntos del cliente${lb?' y su parte corporativa':''}: qué se hizo en el periodo, en qué va cada uno, lo que sigue, los próximos términos y su estado de cuenta.</p>
+  <div class="row" style="align-items:flex-end"><div class="field" style="margin:0"><label for="rp-d">Desde</label><input type="date" id="rp-d" value="${esc(r.desde||sumar(-15))}"></div><div class="field" style="margin:0"><label for="rp-h">Hasta</label><input type="date" id="rp-h" value="${esc(r.hasta||hoy())}"></div>
+  <div class="field" style="margin:0;flex:1 1 220px"><label for="rp-i">Instrucción (opcional)</label><input type="text" id="rp-i" placeholder="Ej.: tono formal; pedir el pago pendiente" value="${esc(r.instr||'')}"></div>
+  <button class="btn pri" data-act="rep">Generar reporte</button><span class="prog"></span></div>
+  ${r.txt?`<div style="margin-top:16px">${`<div class="field"><label for="rp-txt">Reporte del ${esc(fLarga(r.desde))} al ${esc(fLarga(r.hasta))} (editable)</label><textarea class="doc" id="rp-txt" data-c="reporte.txt">${esc(r.txt)}</textarea></div>`}
+   <div class="row"><button class="btn" data-act="copy" data-src="rp-txt">Copiar</button><button class="btn" data-act="word" data-src="rp-txt" data-n="Reporte quincenal - ${esc(c.nombre)}">Descargar Word</button><button class="btn" data-act="rep-log">Anotar envío en la bitácora</button></div></div>`:''}</div>`;
+}
+async function generarReporte(c){
+ const desde=$('#rp-d').value,hasta=$('#rp-h').value,instr=$('#rp-i').value.trim();
+ if(!desde||!hasta||desde>hasta)throw new Error('Revisa las fechas del periodo');
+ const as=Object.values(S.asuntos).filter(a=>a.cliente===c.id&&a.etapa!=='noacepto');
+ const lb=Object.values(S.libros).find(l=>l.cliente===c.id);
+ const fin=hasta+' 99';
+ const datos=as.map(a=>{const g=a.seg||{};return {asunto:a.titulo,materia:a.materia||a.servicio,etapa:ELAB[a.etapa],autoridad:g.autoridad||'',expediente:g.expediente||'',
+  lo_ultimo:g.ultimo||'',lo_que_sigue:g.sigue||'',proximo_termino:g.termino?{fecha:g.termino,para:g.terminoDesc||'',verificado_por_el_abogado:!!g.verificado}:null,
+  honorarios:num(g.total),pagado:num(g.pagado),saldo:num(g.total)-num(g.pagado),
+  movimientos_del_periodo:(a.bitacora||[]).filter(b=>b.t>=desde&&b.t<=fin).map(b=>b.t.slice(0,10)+': '+b.txt),
+  apariciones_en_boletin:S.avisos.filter(x=>x.asunto_id===a.id&&x.dia>=desde&&x.dia<=hasta).map(x=>x.dia)}});
+ const corp=lb?{empresa:lb.empresa,asambleas_del_periodo:(lb.asambleas||[]).filter(x=>x.fecha>=desde&&x.fecha<=hasta).map(x=>x.tipo+' '+x.fecha+': '+(x.acuerdos||'')),
+  contratos_por_vencer:(lb.contratos||[]).filter(x=>{const n=dias(x.fin);return n!=null&&n>=0&&n<=60}).map(x=>(x.acto||'Contrato')+' con '+(x.comp2||x.comp1||'')+', termina '+x.fin),
+  actos_corporativos_recientes:(lb.historial||[]).filter(x=>!x.revisar&&(x.fechaInstr||'')>=desde).map(x=>x.acto+' ('+x.instrumento+')')}:null;
+ const t=await ia(`${datosAbogado()}
+Cliente: ${c.nombre}. Periodo del reporte: del ${desde} al ${hasta}. Fecha del reporte: ${hoy()}.
+Datos de sus asuntos (JSON): ${JSON.stringify(datos)}
+${corp?'Parte corporativa (JSON): '+JSON.stringify(corp):''}
+${instr?'Instrucción del abogado: '+instr:''}
+
+Redacta el REPORTE QUINCENAL para el cliente, en lenguaje claro y profesional, sin tecnicismos innecesarios.
+Estructura: título REPORTE QUINCENAL DE ASUNTOS; ciudad y fecha; nombre del cliente; periodo; saludo breve; un apartado por asunto con su nombre en MAYÚSCULAS y: en qué va, qué se hizo en el periodo, lo que sigue y el próximo término; ${corp?'un apartado ASUNTOS CORPORATIVOS; ':''}un apartado ESTADO DE CUENTA con honorarios, pagado y saldo por asunto y total (usa solo las cifras dadas); un apartado QUÉ NECESITAMOS DE USTED si aplica; despedida y firma del abogado.
+Reglas: usa solo los datos dados. Si un asunto no tuvo movimientos en el periodo, dilo así ("sin movimiento en el periodo") sin inventar actuaciones. Si un término no está verificado por el abogado, no lo menciones como fecha cierta: di "fecha por confirmar". Texto plano, sin markdown ni asteriscos.`);
+ c.reporte={desde,hasta,instr,txt:t};guardar(c);
+}
+
+/* ---------- libro azul ---------- */
+function vLibro(l,ro){
+ const T=[...Object.entries(LB).map(([k,v])=>[k,v.t]),['personalidad','Personalidad actualizada']];if(!ro)T.push(['acceso','Acceso del cliente']);
+ if(!T.some(t=>t[0]===ltab))ltab='historial';
+ let body='';
+ if(ltab==='personalidad')body=ro?`<div class="card"><p style="white-space:pre-wrap;font-family:Georgia,serif;margin:0">${esc(l.personalidad||'Tu abogado aún no captura la personalidad actualizada.')}</p></div>
+   <div class="row" style="margin-top:12px"><button class="btn" data-act="lb-copy">Copiar</button><button class="btn pri" data-act="lb-word">Descargar Word</button></div>`:
+  `<div class="field"><label for="lb-pers">Personalidad actualizada: legal existencia, órgano de administración y apoderados</label><textarea class="doc" id="lb-pers" data-l="personalidad">${esc(l.personalidad||'')}</textarea></div>
+   <div class="row"><button class="btn pri" data-act="lb-pers">Redactar con IA desde el historial</button><button class="btn" data-act="lb-copy">Copiar</button><button class="btn" data-act="lb-word">Descargar Word</button><span class="prog"></span></div>`;
+ else if(ltab==='acceso'){const ac=S.accesos.filter(x=>x.libro_id===l.id);
+  body=`<div class="card"><h2 style="font-size:20px">Quién puede consultar este libro azul</h2><p class="muted">Tu cliente entra a <b>${esc(location.origin)}</b> con su correo y contraseña. Solo ve este libro azul, sin poder modificarlo, y nada de tus asuntos ni honorarios. Los renglones marcados «por revisar» no se le muestran.</p>
+  ${ac.length?ac.map(x=>`<div class="term" style="grid-template-columns:16px minmax(0,1fr) auto"><span class="dot g"></span><span>${esc(x.email)}<br><span class="muted">Desde ${esc(fCorta(String(x.created_at).slice(0,10)))}</span></span><button class="btn sm warn" data-act="ac-x" data-id="${x.id}">Quitar acceso</button></div>`).join(''):'<p class="muted">Nadie tiene acceso todavía.</p>'}
+  <div class="grid2" style="margin-top:16px"><div class="field"><label for="ac-e">Correo del cliente</label><input type="email" id="ac-e" placeholder="director@empresa.com"></div>
+  <div class="field"><label for="ac-p">Contraseña temporal (mínimo 8 caracteres)</label><input type="text" id="ac-p" autocomplete="off"></div></div>
+  <div class="row"><button class="btn pri" data-act="ac-add">Dar acceso</button><span class="prog"></span></div>
+  <p class="muted" style="font-size:13.5px">Comparte la contraseña con tu cliente por un medio seguro. Si el correo ya tenía usuario, conserva su contraseña anterior.</p></div>`}
+ else{const d=LB[ltab],rows=(l[ltab]||[]).map((r,i)=>({r,i})).filter(x=>!ro||!x.r.revisar);
+  body=`${ltab==='socios'?vSocios(l,ro):''}${!ro?`<div class="card" style="margin-bottom:16px"><h3 style="font-size:17px;margin-bottom:4px">Llegó un documento nuevo</h3><p class="muted" style="margin:0 0 10px;font-size:14.5px">Sube el PDF o las fotos de un poder, un acta de asamblea (ordinaria o extraordinaria), una protocolización, una escritura o un contrato. La IA lo agrega donde corresponde: historial, asambleas, contratos o socios. Todo queda «por revisar» y tu cliente no lo ve hasta que lo apruebes.</p>
+   <label class="up"><input type="file" id="lb-file" accept="image/*,application/pdf" multiple><span class="btn gold">Subir PDF o fotos</span><span class="muted fn">Ningún archivo</span></label>
+   <details style="margin-top:10px"><summary class="muted">O pega el texto</summary><textarea id="lb-txt" style="min-height:100px;margin-top:8px" placeholder="Texto de la escritura o del acta…"></textarea></details>
+   <div class="row" style="margin-top:10px"><button class="btn pri" data-act="lb-ia">Actualizar el libro azul con IA</button><span class="prog"></span></div>
+   ${l.ultimoDoc?`<p class="muted" style="font-size:14px;margin:10px 0 0">Último documento (${esc(l.ultimoDoc.fecha)}): <b>${esc(l.ultimoDoc.tipo)}</b>. ${esc(l.ultimoDoc.resumen)} Al aprobar los renglones, vuelve a redactar la personalidad actualizada.</p>`:''}</div>`:''}
+  ${ltab==='asambleas'&&!ro&&new Date().getMonth()>=4&&!(l.asambleas||[]).some(x=>/ordinaria/i.test(x.tipo||'')&&!/extra/i.test(x.tipo||'')&&String(x.fecha).startsWith(String(new Date().getFullYear())))?`<p class="notice">No hay asamblea ordinaria anual registrada en ${new Date().getFullYear()}. Revisa el plazo legal y los estatutos [VERIFICAR].</p>`:''}
+  ${rows.length?rows.map(({r,i})=>`<details class="rw" ${abierto===ltab+i?'open':''} data-open="${ltab+i}"><summary>${d.res(r)}${r.revisar&&!ro?' <span class="badge nv">Por revisar</span>':''}</summary><div>${ro?
+    `<dl class="ro">${d.campos.filter(([k])=>r[k]).map(([k,lab,t])=>`<dt>${esc(lab)}</dt><dd>${t==='date'?esc(fLarga(r[k])):t==='number'&&/cap/.test(k)?mxn(num(r[k])):esc(r[k])}</dd>`).join('')}</dl>`:
+    `<div class="grid2" style="margin-top:12px">${d.campos.map(([k,lab,t])=>`<div class="field" ${t==='l'?'style="grid-column:1/-1"':''}><label for="lb-${ltab}-${i}-${k}">${esc(lab)}</label>${t==='l'?`<textarea id="lb-${ltab}-${i}-${k}" data-l="${ltab}.${i}.${k}" style="min-height:70px">${esc(r[k]||'')}</textarea>`:`<input type="${t==='date'?'date':t==='number'?'number':'text'}" id="lb-${ltab}-${i}-${k}" data-l="${ltab}.${i}.${k}" value="${esc(r[k]||'')}">`}</div>`).join('')}</div>
+    <div class="row">${r.revisar?`<button class="btn sm gold" data-act="lb-ok" data-i="${i}">Marcar revisado</button>`:''}<button class="btn sm warn" data-act="lb-x" data-i="${i}">Quitar renglón</button></div>`}</div></details>`).join(''):`<p class="muted">${ro?'Sin registros.':'Aún no hay renglones.'}</p>`}
+  ${ro?'':`<button class="btn" data-act="lb-add">+ Agregar renglón</button>`}`}
+ return `<div class="head"><p class="muted" style="margin:0">Libro azul ${l.demo?'<span class="badge demo">Ejemplo ficticio</span>':''}</p>
+  ${ro?`<h1>${esc(l.empresa)}</h1><p class="muted" style="margin:6px 0 0">${l.rfc?'RFC '+esc(l.rfc)+' · ':''}Actualizado por ${esc(l.abogado||'tu abogado')} el ${esc(fLarga(String(l.actualizado||l.act||'').slice(0,10)))}</p>`:
+  `<h1><input class="t" type="text" data-l="empresa" value="${esc(l.empresa)}" aria-label="Denominación de la empresa"></h1><div class="row" style="margin-top:6px"><input type="text" data-l="rfc" value="${esc(l.rfc||'')}" placeholder="RFC" style="max-width:220px" aria-label="RFC"><span class="muted">Última actualización: ${esc(l.act||'')}</span></div>`}</div>
+  <div class="tabs" role="tablist" style="margin-top:16px">${T.map(([k,t])=>`<button role="tab" data-ltabb="${k}" class="${ltab===k?'on':''}">${t}</button>`).join('')}</div>${body}
+  ${ro?`<p class="foot">Consulta de solo lectura. Si algo no coincide con tus documentos, avísale a tu abogado.</p>`:''}`;
+}
+function vSocios(l,ro){
+ const ss=(l.socios||[]).filter(s=>!ro||!s.revisar);const tf=ss.reduce((a,s)=>a+num(s.capFijo),0),tv=ss.reduce((a,s)=>a+num(s.capVar),0),t=tf+tv;
+ if(!ss.length)return '';
+ return `<div class="card" style="margin-bottom:16px"><div class="money"><div><span class="muted">Capital fijo</span><b>${mxn(tf)}</b></div><div><span class="muted">Capital variable</span><b>${mxn(tv)}</b></div><div><span class="muted">Capital total</span><b>${mxn(t)}</b></div></div>
+ <div class="bars" style="margin-top:12px">${ss.map(s=>{const v=num(s.capFijo)+num(s.capVar),p=t?v/t*100:0;return `<div><div class="bar"><i style="width:${p.toFixed(1)}%"></i><span>${esc(s.nombre||'Socio')}</span></div><b style="text-align:right">${p.toFixed(1)}%</b></div>`}).join('')}</div></div>`;
+}
+
+/* ================= acciones ================= */
+const actual=()=>S.asuntos[ruta];
+const libro=()=>S.libros[ruta];
+const log=(a,txt)=>{(a.bitacora=a.bitacora||[]).push({t:ahora(),txt})};
+const setP=(o,p,v)=>{const k=p.split('.');let x=o;while(k.length>1){const s=k.shift();x=x[s]=x[s]||{}}x[k[0]]=v};
+const deb={};
+function tocarLibro(l){l.act=ahora();l.abogado=S.perfil.nombre||l.abogado||'';}
+document.addEventListener('input',e=>{
+ const t=e.target;
+ if(t.id==='q'){filtro=t.value;pintarLado();return}
+ if(t.dataset.pf){S.perfil={...S.perfil,tipo:'perfil',[t.dataset.pf]:t.value};clearTimeout(deb.p);deb.p=setTimeout(()=>guardar(S.perfil,false),500);return}
+ if(t.dataset.c){const c=S.clientes[ruta];if(!c)return;setP(c,t.dataset.c,t.value);clearTimeout(deb[c.id]);deb[c.id]=setTimeout(()=>guardar(c,false),600);return}
+ if(t.dataset.l){const l=libro();if(!l)return;setP(l,t.dataset.l,t.value);tocarLibro(l);clearTimeout(deb[l.id]);deb[l.id]=setTimeout(()=>guardar(l,false),600);return}
+ if(t.dataset.f){const a=actual();if(!a)return;setP(a,t.dataset.f,t.value);clearTimeout(deb[a.id]);deb[a.id]=setTimeout(()=>guardar(a,false),600)}
+});
+document.addEventListener('change',e=>{const t=e.target;
+ if(t.type==='file'){const fn=t.parentElement.querySelector('.fn');if(fn)fn.textContent=nombresArchivos(t)||'Ningún archivo';return}
+ if(t.id==='nc-cli'){preCliente=t.value;$('#nc-nuevo').hidden=!!preCliente}
+ if(t.dataset.f==='seg.total'||t.dataset.f==='seg.termino'){const a=actual();if(a){clearTimeout(deb[a.id]);setP(a,t.dataset.f,t.value);guardar(a)}}
+});
+document.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.open!==undefined&&d.open)abierto=d.dataset.open},true);
+document.addEventListener('submit',async e=>{
+ if(e.target.id!=='flogin')return;e.preventDefault();
+ const btn=e.target.querySelector('button');btn.disabled=true;$('#lg-err').textContent='';
+ const {data,error}=await sb.auth.signInWithPassword({email:$('#lg-e').value.trim(),password:$('#lg-p').value});
+ btn.disabled=false;
+ if(error){$('#lg-err').textContent='Correo o contraseña incorrectos.';return}
+ await entrar(data.session);
+});
+document.addEventListener('click',async e=>{
+ const tb=e.target.closest('[data-tabb]');if(tb){tab=tb.dataset.tabb;pintar();return}
+ const lt=e.target.closest('[data-ltabb]');if(lt){ltab=lt.dataset.ltabb;abierto='';pintar();return}
+ const lk=e.target.closest('a[data-tab],a[data-ltab]');
+ if(lk){if(lk.dataset.tab)tab=lk.dataset.tab;if(lk.dataset.ltab)ltab=lk.dataset.ltab;if(location.hash===lk.getAttribute('href')){e.preventDefault();pintar()}return}
+ const nv=e.target.closest('a[href^="#"]');
+ if(nv){const h=nv.getAttribute('href').slice(1);if(h==='terminos'||h==='porcerrar'){e.preventDefault();document.getElementById(h)?.scrollIntoView({behavior:'smooth'});return}tab='ficha';ltab='historial';abierto='';if(h==='nueva')preCliente=''}
+ const b=e.target.closest('[data-act]');if(!b)return;
+ const act=b.dataset.act,a=actual(),l=libro();
+ if(act==='salir'){await sb.auth.signOut();location.hash='';location.reload();return}
+ if(act==='mic'){if(!rec)return;if(b.classList.contains('live')){rec.stop();return}micTarget=b.dataset.t;try{rec.start()}catch(err){}return}
+ if(act==='side'){document.body.classList.toggle('side');return}
+ if(act==='otro'){preCliente=b.dataset.c;if(location.hash==='#nueva')pintar();else location.hash='nueva';return}
+ if(act==='mk-libro'){const c=S.clientes[b.dataset.c];const nl={tipo:'libro',id:uid('l'),cliente:c.id,empresa:c.nombre,rfc:'',historial:[],asambleas:[],contratos:[],socios:[],personalidad:'',demo:!!c.demo};tocarLibro(nl);ltab='historial';guardar(nl,false);location.hash=nl.id;return}
+ if(act==='copy'){const el=document.getElementById(b.dataset.src);copiar(el.value??el.textContent);return}
+ if(act==='word'){const el=document.getElementById(b.dataset.src);bajarWord(el.value??el.textContent,b.dataset.n+' - '+(a?nomCli(a)+' - '+a.titulo:''));return}
+ if(act==='ej-platica'){$('#nc-txt').value=EJ_PLATICA;if(!preCliente)$('#nc-nom').value='Laura Méndez Ochoa (ficticia)';$('#nc-hon').value='45000';return}
+ if(act==='ej-acuerdo'){$('#nt-txt').value=EJ_ACUERDO;return}
+ if(act==='demo'){cargarDemo();return}
+ if(act==='demo-x'){if(await ask('¿Quitar todos los clientes, asuntos y libros azules marcados como ejemplo ficticio? Tus datos reales no se tocan.','Quitar ejemplos')){
+   for(const x of Object.values(S.libros).filter(x=>x.demo))await borrar(x);for(const x of Object.values(S.asuntos).filter(x=>x.demo))await borrar(x);for(const c of Object.values(S.clientes).filter(c=>c.demo))await borrar(c);location.hash='inicio';pintar()}return}
+ if(act==='visto'){const x=S.avisos.find(x=>String(x.id)===b.dataset.id);if(x){x.visto=true;await sb.from('avisos').update({visto:true}).eq('id',x.id);pintar()}return}
+ if(act==='gen')return conBoton(b,generarFicha);
+ /* libro azul */
+ if(l){
+  if(act==='lb-add'){(l[ltab]=l[ltab]||[]).push({});abierto=ltab+(l[ltab].length-1);tocarLibro(l);guardar(l);return}
+  if(act==='lb-x'){if(!await ask('¿Quitar este renglón del libro azul?','Quitar'))return;l[ltab].splice(Number(b.dataset.i),1);abierto='';tocarLibro(l);guardar(l);return}
+  if(act==='lb-ok'){l[ltab][Number(b.dataset.i)].revisar=false;tocarLibro(l);guardar(l);return}
+  if(act==='lb-copy'){copiar(l.personalidad||'');return}
+  if(act==='lb-word'){bajarWord('PERSONALIDAD ACTUALIZADA\n'+l.empresa+'\n\n'+(l.personalidad||''),'Personalidad - '+l.empresa);return}
+  if(act==='lb-ia')return conBoton(b,()=>llenarRenglon(l));
+  if(act==='lb-pers')return conBoton(b,()=>redactarPersonalidad(l));
+  if(act==='ac-add')return conBoton(b,async()=>{const email=$('#ac-e').value.trim(),password=$('#ac-p').value;
+   const r=await api('/api/acceso',{libro_id:l.id,email,password});await recargarAccesos();toast(r.existente?'Acceso dado. Ese correo ya tenía usuario: conserva su contraseña.':'Acceso dado. Comparte el correo y la contraseña con tu cliente.');pintar()});
+  if(act==='ac-x'){if(!await ask('¿Quitar el acceso de este correo? Ya no podrá consultar el libro azul.','Quitar acceso'))return;await sb.from('accesos').delete().eq('id',b.dataset.id);await recargarAccesos();pintar();return}
+ }
+ const cl=S.clientes[ruta];
+ if(cl){
+  if(act==='rep')return conBoton(b,()=>generarReporte(cl));
+  if(act==='rep-log'){const r=cl.reporte;for(const x of Object.values(S.asuntos).filter(x=>x.cliente===cl.id&&x.etapa!=='noacepto')){log(x,`Reporte quincenal enviado al cliente (del ${r.desde} al ${r.hasta}).`);guardar(x,false)}toast('Anotado en la bitácora de cada asunto');return}
+ }
+ if(!a)return;
+ if(act==='wa'){const c=S.clientes[a.cliente]||{};const docs=String(a.ficha?.documentos||'').split('\n').map(s=>s.replace(/^[-•\d.\s]+/,'').trim()).filter(Boolean);
+  copiar(`Hola ${(c.nombre||'').split(' ')[0]}, para avanzar con su asunto necesito que me comparta:\n${docs.map((d,i)=>`${i+1}. ${d}`).join('\n')}\n\nPuede mandarme fotos claras por aquí. Gracias.${S.perfil.nombre?'\n'+S.perfil.nombre:''}`);return}
+ if(act==='etapa'){const ne=b.dataset.e;
+  if(ne==='noacepto'&&!await ask('¿Marcar que el cliente no aceptó? El asunto queda registrado y puedes reabrirlo después.','Marcar no aceptó'))return;
+  a.etapa=ne;log(a,{enviada:'Propuesta marcada como enviada.',aceptada:'El cliente aceptó la propuesta.',noacepto:'El cliente no aceptó la propuesta.'}[ne]);
+  if(ne==='aceptada'){a.seg=a.seg||{};if(a.honorarios&&!a.seg.total)a.seg.total=String(num(a.honorarios)||'');tab='contrato'}
+  guardar(a);return}
+ if(act==='gen-contrato')return conBoton(b,()=>generarContrato(a));
+ if(act==='firmado'){a.etapa='seguimiento';log(a,'Contrato firmado. Inicia el seguimiento.');tab='seguimiento';guardar(a);return}
+ if(act==='verif'){a.seg=a.seg||{};a.seg.verificado=b.checked;log(a,b.checked?`Término del ${a.seg.termino||'[FECHA]'} verificado por el abogado.`:'Se quitó la verificación del término.');guardar(a);return}
+ if(act==='pago'){const v=num($('#pago').value);if(!v)return toast('Escribe el monto');a.seg=a.seg||{};a.seg.pagado=num(a.seg.pagado)+v;log(a,'Pago registrado: '+mxn(v)+'.');guardar(a);return}
+ if(act==='nota'){const v=$('#nota').value.trim();if(!v)return;log(a,v);guardar(a);return}
+ if(act==='notif')return conBoton(b,()=>analizarAcuerdo(a));
+ if(act==='vigilar')return conBoton(b,()=>revisarBoletin(a));
+ if(act==='concluir'){if(!await ask('¿Concluir este asunto? Su historial se conserva.','Concluir'))return;a.etapa='concluido';log(a,'Asunto concluido.');guardar(a);return}
+ if(act==='reabrir'){a.etapa='seguimiento';log(a,'Seguimiento reabierto.');guardar(a);return}
+ if(act==='borr')return conBoton(b,()=>generarBorrador(a));
+ if(act==='borr-log'){log(a,(a.borrador.tipo||'Borrador')+' preparado: '+a.borrador.txt.slice(0,140)+(a.borrador.txt.length>140?'…':''));guardar(a,false);toast('Anotado en la bitácora');return}
+});
+async function recargarAccesos(){const r=await sb.from('accesos').select('*').eq('owner',user.id);if(!r.error)S.accesos=r.data}
+
+/* ================= tareas con IA ================= */
+async function generarFicha(){
+ const nom=$('#nc-nom')?.value.trim(),txt=$('#nc-txt').value.trim(),serv=$('#nc-serv').value,hon=$('#nc-hon').value.trim();
+ if(!txt)throw new Error('Escribe o dicta la plática del cliente');
+ if(!preCliente&&!nom)throw new Error('Escribe el nombre del cliente');
+ const cn=preCliente?S.clientes[preCliente].nombre:nom;
+ const r=await ia(`${datosAbogado()}
+Cliente: ${cn}. Tipo de servicio: ${serv}. Honorarios capturados por el abogado: ${hon||'ninguno'}.
+Esta es la plática del cliente, tal como la escribió o dictó el abogado:
+"""${txt}"""
+
+Arma la ficha del caso y la propuesta económica. Responde SOLO con JSON válido, sin texto adicional, con esta forma:
+{"titulo":"título corto del asunto, máximo 8 palabras","materia":"civil, mercantil, familiar, laboral, penal, administrativo, fiscal, corporativo u otra",
+"hechos":"hechos en orden cronológico, un hecho por renglón, numerados","pretension":"lo que quiere el cliente","via":"vía o procedimiento probable y autoridad competente probable, con [VERIFICAR]",
+"contraparte":"quién es la contraparte o [CONTRAPARTE]","urgencias":"plazos que podrían estar corriendo (prescripción, caducidad, términos), uno por renglón, cada uno con [VERIFICAR]; si no hay, dilo",
+"documentos":"documentos que hay que pedirle al cliente, uno por renglón, sin numerar",
+"etapas":[{"nombre":"nombre de la etapa","detalle":"qué incluye, una o dos frases"}],
+"exclusiones":["exclusiones específicas de este asunto, además de recursos, amparo, ejecución, segunda instancia, gastos, peritos, copias y viáticos"],
+"forma_pago":"forma de pago propuesta en porcentajes ligados a etapas; nunca inventes cantidades","vigencia":"15 días naturales"}
+Las etapas describen el alcance completo del servicio, de 3 a 6 etapas.`,{json:true});
+ let cid=preCliente;
+ if(!cid){cid=uid('c');guardar({tipo:'cliente',id:cid,nombre:nom,creado:ahora()},false)}
+ const a={tipo:'asunto',id:uid('a'),cliente:cid,titulo:r.titulo||'Asunto nuevo',materia:r.materia||'',servicio:serv,honorarios:hon,platica:txt,etapa:'propuesta',creado:ahora(),
+  ficha:{hechos:r.hechos,pretension:r.pretension,via:r.via,contraparte:r.contraparte,urgencias:r.urgencias,documentos:r.documentos},seg:{total:hon?String(num(hon)||''):''},bitacora:[]};
+ a.propuestaTxt=armarPropuesta(a,r);log(a,'Consulta recibida. Ficha y propuesta generadas.');
+ preCliente='';tab='ficha';guardar(a,false);location.hash=a.id;
+}
+async function generarContrato(a){
+ const c=S.clientes[a.cliente]||{};
+ const t=await ia(`${datosAbogado()}
+Cliente: ${c.nombre}. Asunto: ${a.titulo}. Materia: ${a.materia}.
+Propuesta aceptada por el cliente (el contrato debe tener EXACTAMENTE el mismo alcance, las mismas exclusiones, honorarios y forma de pago):
+"""${a.propuestaTxt}"""
+
+Redacta el CONTRATO DE PRESTACIÓN DE SERVICIOS PROFESIONALES entre el abogado (el PRESTADOR) y el cliente (el CLIENTE), conforme a la práctica mexicana.
+Estructura: proemio; DECLARACIONES (I. Del PRESTADOR, con cédula; II. Del CLIENTE, con [IDENTIFICACIÓN] y [DOMICILIO DEL CLIENTE]); CLÁUSULAS: PRIMERA Objeto; SEGUNDA Alcance por etapas; TERCERA Servicios no incluidos; CUARTA Honorarios; QUINTA Forma de pago; SEXTA Gastos; SÉPTIMA Obligaciones del CLIENTE; OCTAVA No garantía de resultado; NOVENA Confidencialidad y protección de datos personales; DÉCIMA Terminación anticipada; DÉCIMA PRIMERA Domicilios; DÉCIMA SEGUNDA Jurisdicción y legislación aplicable [VERIFICAR]; lugar y fecha [FECHA]; firmas.
+Formato: texto plano, sin markdown ni asteriscos. Cada encabezado (título, DECLARACIONES, CLÁUSULAS, y el nombre de cada cláusula) en MAYÚSCULAS en su propio renglón. Si citas algún artículo, agrégale [VERIFICAR].`);
+ a.contratoTxt=t;if(a.etapa==='aceptada')a.etapa='contrato';log(a,'Contrato de prestación de servicios elaborado.');guardar(a);
+}
+async function analizarAcuerdo(a){
+ const txt=$('#nt-txt').value.trim(),f=$('#nt-f').value;
+ const archivos=await leerArchivos($('#nt-file'));
+ if(!txt&&!archivos.length)throw new Error('Sube la foto o el PDF del acuerdo, o pega su texto');if(!f)throw new Error('Indica la fecha de notificación');
+ const r=await ia(`${datosAbogado()}
+${datosAsunto(a)}
+Hoy es ${hoy()}. El acuerdo se notificó el ${f}. Ciudad del abogado: ${S.perfil.ciudad||'[CIUDAD]'}.
+${archivos.length?`El acuerdo viene en ${archivos.length} archivo(s) adjunto(s) (foto o PDF). Léelo con cuidado; si alguna parte es ilegible, márcala como [ILEGIBLE] y no la adivines.`:''}
+${txt?`Texto del acuerdo${archivos.length?' (complemento)':''}:
+"""${txt}"""`:''}
+
+Analiza el acuerdo. Responde SOLO con JSON válido, sin texto adicional:
+{"texto_acuerdo":"transcripción fiel del acuerdo tal como aparece","acordado":"qué se acordó, en dos o tres frases","me_toca":"qué le toca hacer al abogado","plazo_acuerdo":"el plazo que da el acuerdo, tal como lo dice, o 'Sin plazo expreso'",
+"termino_propuesto":"fecha límite propuesta en formato AAAA-MM-DD, o cadena vacía si no hay plazo","computo":"explica el cómputo: cuándo surte efectos la notificación, desde qué día corre, días hábiles contados, sábados, domingos e inhábiles excluidos; termina con [VERIFICAR]",
+"descripcion":"para qué es el término, en máximo 6 palabras","lo_que_sigue":"lo que sigue en el procedimiento","mensaje_cliente":"mensaje breve y claro para WhatsApp al cliente, sin tecnicismos, firmado por el abogado",
+"es_tramite":true,"escrito":"si es de trámite, el borrador completo del escrito en formato forense mexicano, en texto plano, con encabezado de expediente, rubro, proemio, petición y firma; si no, cadena vacía"}`,{json:true,archivos});
+ a.notif=r;a.seg=a.seg||{};
+ a.seg.ultimo='Notificación del '+f+': '+r.acordado;a.seg.sigue=r.me_toca;
+ if(r.termino_propuesto&&/^\d{4}-\d{2}-\d{2}$/.test(r.termino_propuesto)){a.seg.termino=r.termino_propuesto;a.seg.terminoDesc=r.descripcion||'Término';a.seg.computo=r.computo;a.seg.verificado=false}
+ log(a,`Me notificaron (${f})${archivos.length?' [documento subido: '+archivos.map(x=>x.nombre).join(', ')+']':''}: ${r.acordado}${r.termino_propuesto?' Término propuesto: '+r.termino_propuesto+' (sin verificar).':''}`);
+ for(const x of S.avisos.filter(x=>x.asunto_id===a.id&&!x.visto)){x.visto=true;sb.from('avisos').update({visto:true}).eq('id',x.id).then(()=>{})}
+ guardar(a);
+}
+async function generarBorrador(a){
+ const tipo=$('#br-t').value,instr=$('#br-i').value.trim();
+ const guia={'Informe al cliente':'Informe claro al cliente sobre el estado de su asunto: qué se ha hecho, en qué va, qué sigue y qué necesitamos de él. Sin tecnicismos.','Escrito de trámite':'Escrito de trámite en formato forense mexicano: encabezado con expediente y autoridad, rubro, proemio con la personalidad, petición en puntos petitorios y firma.','Mensaje de cobro':'Mensaje breve, cordial y firme para WhatsApp recordando el saldo pendiente y la forma de pago.','Correo al cliente':'Correo electrónico con asunto, saludo, cuerpo y firma.'}[tipo];
+ const t=await ia(`${datosAbogado()}
+${datosAsunto(a)}
+Redacta: ${tipo}. ${guia}
+${instr?'Instrucción del abogado: '+instr:''}
+Texto plano, sin markdown ni asteriscos. Usa los datos del asunto; lo que falte, entre corchetes.`);
+ a.borrador={tipo,instr,txt:t};guardar(a);
+}
+async function revisarBoletin(a){
+ const g=a.seg||{};
+ if(!/^https?:\/\//i.test(g.boletin||''))throw new Error('Escribe el enlace del boletín (debe empezar con https://)');
+ clearTimeout(deb[a.id]);const k='asunto:'+a.id;pend[k]=JSON.parse(JSON.stringify(a));flush(k);while(busy[k]||pend[k])await new Promise(r=>setTimeout(r,100));
+ const r=await api('/api/vigilar?asunto='+encodeURIComponent(a.id),null,'GET');
+ const d=(r.detalle||[])[0];
+ const av=await sb.from('avisos').select('*').order('created_at',{ascending:false}).limit(300);if(!av.error)S.avisos=av.data;
+ if(d&&/^Aparece/.test(d.estado))log(a,'Revisión del boletín: '+d.estado+'.');
+ guardar(a);
+ const el=$('#vg-res');if(el)el.textContent=d?d.estado:'Sin resultado';
+ toast(d?d.estado:'Sin resultado');
+}
+async function llenarRenglon(l){
+ const txt=($('#lb-txt')?.value||'').trim();const archivos=await leerArchivos($('#lb-file'));
+ if(!txt&&!archivos.length)throw new Error('Sube el PDF o las fotos del documento, o pega su texto');
+ const esq=s=>'{'+LB[s].campos.filter(([k])=>k!=='no').map(([k,lab])=>`"${k}":"${lab}"`).join(',')+'}';
+ const r=await ia(`Empresa: ${l.empresa}${l.rfc?', RFC '+l.rfc:''}.
+Socios registrados hoy en el libro azul (JSON): ${JSON.stringify((l.socios||[]).filter(s=>!s.revisar))}
+${archivos.length?`El documento viene en ${archivos.length} archivo(s) adjunto(s) (PDF o fotos). Léelo completo; si una parte es ilegible, pon [ILEGIBLE] y no la adivines.`:''}
+${txt?`Texto del documento:
+"""${txt}"""`:''}
+
+Extrae los datos para el libro azul corporativo. Copia nombres, números y fechas tal como aparecen; si un dato no aparece, deja cadena vacía. Fechas en formato AAAA-MM-DD. Cantidades sin signo de pesos. No inventes nada.
+Responde SOLO con JSON válido, sin texto adicional:
+{"tipo_documento":"poder, acta de asamblea ordinaria, acta de asamblea extraordinaria, protocolización, escritura constitutiva, contrato u otro",
+"resumen":"qué es el documento y qué cambia, en una o dos frases",
+"historial":${esq('historial')} o null si no es un acto corporativo,
+"asamblea":${esq('asambleas')} o null si el documento no es ni protocoliza una asamblea,
+"contrato":${esq('contratos')} o null si no es un contrato,
+"socios":[${esq('socios')}] con la tenencia que queda DESPUÉS de este documento, o null si no cambia socios ni capital}`,{json:true,archivos});
+ const tomar=(s,o)=>{if(!o||typeof o!=='object')return null;const row={revisar:true};for(const [k] of LB[s].campos)if(o[k]!=null&&o[k]!=='')row[k]=String(o[k]);return Object.keys(row).length>1?row:null};
+ const hechos=[];
+ const h=tomar('historial',r.historial);if(h){h.no=String((l.historial||[]).length+1);(l.historial=l.historial||[]).push(h);hechos.push('historial')}
+ const as=tomar('asambleas',r.asamblea);if(as){(l.asambleas=l.asambleas||[]).push(as);hechos.push('asambleas')}
+ const ct=tomar('contratos',r.contrato);if(ct){(l.contratos=l.contratos||[]).push(ct);hechos.push('contratos')}
+ const ss=(Array.isArray(r.socios)?r.socios:[]).map(x=>tomar('socios',x)).filter(Boolean);if(ss.length){(l.socios=l.socios||[]).push(...ss);hechos.push('socios (tenencia nueva propuesta: quita los renglones anteriores cuando la revises)')}
+ if(!hechos.length)throw new Error('La IA no encontró datos corporativos en el documento. Revisa que sea legible.');
+ l.ultimoDoc={fecha:ahora(),tipo:r.tipo_documento||'',resumen:r.resumen||'',archivos:archivos.map(x=>x.nombre)};
+ ltab=hechos[0].split(' ')[0];abierto=ltab+((l[ltab]||[]).length-1);tocarLibro(l);guardar(l);
+ toast(`${r.tipo_documento||'Documento'}: se agregó a ${hechos.map(x=>x.split(' ')[0]).join(', ')}. Revisa y aprueba cada renglón.`);
+}
+async function redactarPersonalidad(l){
+ const h=(l.historial||[]).filter(r=>!r.revisar);if(!h.length)throw new Error('Primero captura y revisa al menos un renglón del historial');
+ const t=await ia(`Empresa: ${l.empresa}${l.rfc?', RFC '+l.rfc:''}.
+Historial corporativo revisado por el abogado (JSON):
+${JSON.stringify(h)}
+
+Redacta la PERSONALIDAD ACTUALIZADA de la sociedad para comparecer en contratos y escritos, con tres apartados en MAYÚSCULAS en su propio renglón: LEGAL EXISTENCIA; ÓRGANO DE ADMINISTRACIÓN Y FACULTADES; APODERADOS Y FACULTADES.
+Usa solo los datos del historial y considera el instrumento más reciente como vigente cuando modifique uno anterior. Cita cada instrumento con su número, fecha, fedatario y datos de registro. Lo que falte, entre corchetes. Texto plano, sin markdown.`);
+ l.personalidad=t;tocarLibro(l);guardar(l);
+}
+
+/* ================= ejemplo ficticio ================= */
+const EJ_PLATICA=`Vino la señora Laura Méndez Ochoa. Es dueña de un local comercial en Zapopan que renta desde marzo de 2024 a un señor que pone una cocina económica. Hay contrato por escrito, con fiador. La renta es de 18 mil pesos al mes y el inquilino dejó de pagar desde agosto; ya debe cuatro meses. En noviembre le mandó un WhatsApp diciendo que se salía a fin de mes, pero sigue ahí. Ella quiere recuperar el local y que le paguen lo que le deben. Tiene el contrato, recibos de pago hasta julio y capturas de los mensajes.`;
+const EJ_ACUERDO=`Guadalajara, Jalisco, a nueve de diciembre de dos mil veintiséis.
+Agréguese a sus autos el escrito presentado por JORGE LUIS PÉREZ RAMOS, parte demandada, por medio del cual da contestación a la demanda entablada en su contra y opone las excepciones que estima procedentes. Se le tiene contestando en tiempo. Con el escrito de contestación y las excepciones opuestas, córrase traslado a la parte actora para que, dentro del término de tres días, manifieste lo que a su derecho convenga. Se tiene a la parte demandada señalando domicilio para recibir notificaciones. Notifíquese.`;
+function cargarDemo(){
+ const mk=n=>{const id=uid('c');guardar({tipo:'cliente',id,nombre:n,demo:true,creado:ahora()},false);return id};
+ const c1=mk('María Fernanda Ruiz Ortega'),c2=mk('Comercializadora del Bajío, S.A. de C.V.'),c3=mk('Roberto Salinas Vega');
+ const base=(cl,t,serv,mat,et,hon,f,extra={})=>{const a={tipo:'asunto',id:uid('a'),cliente:cl,titulo:t,servicio:serv,materia:mat,etapa:et,honorarios:hon,creado:ahora(),demo:true,platica:'(Ejemplo ficticio)',ficha:f,seg:{total:hon},bitacora:[{t:ahora(),txt:'Ejemplo ficticio cargado.'}],...extra};
+  a.propuestaTxt=armarPropuesta(a,{etapas:extra.etapas||[{nombre:'Estudio y estrategia',detalle:'Revisión de documentos y definición de la vía.'},{nombre:'Primera instancia',detalle:'Demanda, audiencias, pruebas y alegatos hasta sentencia.'}],forma_pago:'50% a la firma del contrato y 50% al dictarse sentencia de primera instancia.',vigencia:'15 días naturales'});delete a.etapas;guardar(a,false);return a};
+ base(c1,'Juicio de arrendamiento: local en Tlaquepaque','Juicio','Civil','seguimiento','60000',
+  {hechos:'1. En febrero de 2025 la clienta rentó un local a Jorge Luis Pérez Ramos.\n2. El arrendatario dejó de pagar en junio de 2025.\n3. Se presentó demanda de terminación y pago de rentas.',pretension:'Recuperar el local y cobrar las rentas vencidas.',via:'Juicio de arrendamiento ante juez civil [VERIFICAR]',contraparte:'Jorge Luis Pérez Ramos',urgencias:'Ninguna urgente: demanda ya presentada.',documentos:'Contrato de arrendamiento\nRecibos de pago\nIdentificación oficial'},
+  {seg:{autoridad:'Juzgado Cuarto de lo Civil (ficticio)',expediente:'1234/2026',ultimo:'Se emplazó al demandado.',sigue:'Esperar contestación de demanda.',termino:sumar(2),terminoDesc:'Desahogar vista de contestación',verificado:false,total:'60000',pagado:'30000',boletin:location.origin+'/boletin-ejemplo.html',buscar:'Ruiz Ortega'}});
+ base(c2,'Cobro de pagarés a distribuidor','Juicio','Mercantil','seguimiento','85000',
+  {hechos:'1. La empresa vendió mercancía a crédito a un distribuidor.\n2. El distribuidor firmó tres pagarés que no pagó.',pretension:'Cobrar los pagarés más intereses.',via:'Juicio ejecutivo mercantil [VERIFICAR]',contraparte:'Distribuidora ficticia',urgencias:'Revisar prescripción de los pagarés [VERIFICAR]',documentos:'Pagarés originales\nFacturas\nActa constitutiva y poder del representante'},
+  {seg:{autoridad:'Juzgado Segundo de lo Mercantil (ficticio)',expediente:'5678/2026',ultimo:'Se admitió la demanda y se ordenó el requerimiento de pago.',sigue:'Diligencia de requerimiento y embargo.',termino:sumar(12),terminoDesc:'Ofrecer pruebas',verificado:true,total:'85000',pagado:'85000'}});
+ base(c3,'Contrato de compraventa de inmueble','Contrato','Civil','enviada','',{hechos:'1. El cliente va a comprar una casa en Guadalajara.\n2. Quiere un contrato privado antes de escriturar.',pretension:'Contrato de promesa de compraventa que lo proteja.',via:'No aplica: elaboración de contrato.',contraparte:'Vendedor [NOMBRE]',urgencias:'Fecha de firma propuesta por el vendedor [VERIFICAR]',documentos:'Escritura del inmueble\nCertificado de libertad de gravamen\nIdentificaciones'},
+  {etapas:[{nombre:'Revisión documental',detalle:'Escritura, gravámenes y predial.'},{nombre:'Redacción del contrato',detalle:'Promesa de compraventa con dos rondas de cambios.'},{nombre:'Firma',detalle:'Asistencia a la firma.'}]});
+ base(c1,'Asesoría en sucesión de su padre','Asesoría','Familiar','aceptada','25000',{hechos:'1. Falleció el padre de la clienta en 2026.\n2. Dejó una casa y una cuenta bancaria.',pretension:'Saber cómo heredar y hacer el trámite.',via:'Sucesión intestamentaria, judicial o notarial [VERIFICAR]',contraparte:'No hay; hermanos como coherederos.',urgencias:'Ninguna identificada [VERIFICAR]',documentos:'Acta de defunción\nActas de nacimiento\nEscritura de la casa'});
+ const lb={tipo:'libro',id:uid('l'),cliente:c2,demo:true,empresa:'Comercializadora del Bajío, S.A. de C.V.',rfc:'CBA-180315-XX0',
+  historial:[{no:'1',acta:'Constitutiva',instrumento:'Escritura 4,512',fedatario:'Lic. Ana Sofía Treviño Lara, Notaria Pública 12 de Zapopan, Jal. (ficticia)',fechaInstr:'2018-03-15',acto:'Constitución',denominacion:'Comercializadora del Bajío, S.A. de C.V.',duracion:'99 años',domicilio:'Guadalajara, Jalisco',admon:'Consejo de Administración. Presidente: Héctor Lozano Ibarra; Secretario: Patricia Quintero Sánchez.',facAdmon:'Pleitos y cobranzas, actos de administración, actos de administración laboral, títulos de crédito, actos de dominio (conjunta Presidente y Secretario), otorgar y revocar poderes.',vigilancia:'Comisario: C.P. Raúl Mendoza Fuentes',apoderados:'Daniela Herrera Gómez; Iván Torres Peña',facApod:'Pleitos y cobranzas y actos de administración en materia laboral.',capital:'Capital fijo $50,000.00 representado por 500 acciones de $100.00 cada una.',tenencia:'Héctor Lozano Ibarra: 300 acciones serie A. Grupo Inversor Altos, S.A. de C.V.: 200 acciones serie A.',registro:'Folio mercantil electrónico 98765*1, Registro Público de Comercio de Guadalajara, 2 de abril de 2018.'},
+   {no:'2',acta:'Extraordinaria',fechaActa:'2023-06-20',instrumento:'Escritura 9,870',fedatario:'Lic. Ana Sofía Treviño Lara, Notaria Pública 12 de Zapopan, Jal. (ficticia)',fechaInstr:'2023-07-05',acto:'Aumento de capital variable por $450,000.00 y nombramiento de apoderado',apoderados:'Se otorga poder general para actos de administración en materia fiscal a Mónica Ríos Delgado.',facApod:'Actos de administración ante SAT, IMSS e INFONAVIT.',capital:'Capital fijo $50,000.00; capital variable $450,000.00.',registro:'Folio mercantil electrónico 98765*1, 18 de julio de 2023.'}],
+  asambleas:[{tipo:'Ordinaria anual',fecha:'2025-04-28',protocolizada:'No protocolizada',acuerdos:'Aprobación de estados financieros 2024. Ratificación del consejo.',obs:'Libro de actas al corriente.'},{tipo:'Extraordinaria',fecha:'2023-06-20',protocolizada:'Escritura 9,870',acuerdos:'Aumento de capital variable y nombramiento de apoderado fiscal.',obs:''}],
+  contratos:[{acto:'Arrendamiento de bodega',fecha:'2024-01-10',comp1:'Inmobiliaria Los Arcos, S.A. de C.V.',rep1:'Sergio Valdez Ruiz',comp2:'Comercializadora del Bajío, S.A. de C.V.',rep2:'Héctor Lozano Ibarra',inicio:'2024-01-15',fin:sumar(24),status:'Vigente',obs:'Renovable por el mismo periodo con aviso de 30 días.'},
+   {acto:'Distribución exclusiva',fecha:'2025-02-01',comp1:'Comercializadora del Bajío, S.A. de C.V.',rep1:'Héctor Lozano Ibarra',comp2:'Distribuidora Occidente, S. de R.L. de C.V.',rep2:'Laura Campos Méndez',inicio:'2025-02-01',fin:sumar(210),status:'Vigente',obs:''}],
+  socios:[{nombre:'Héctor Lozano Ibarra',serie:'Serie A',instrumento:'Escritura 9,870',fecha:'2023-07-05',pFijo:'300',pVar:'2700',capFijo:'30000',capVar:'270000'},{nombre:'Grupo Inversor Altos, S.A. de C.V.',serie:'Serie A',instrumento:'Escritura 9,870',fecha:'2023-07-05',pFijo:'200',pVar:'1800',capFijo:'20000',capVar:'180000'}],
+  personalidad:''};
+ tocarLibro(lb);guardar(lb,false);
+ toast('Ejemplo ficticio cargado');location.hash='inicio';pintar();
+}
+
+/* ================= arranque ================= */
+async function entrar(session){
+ user=session.user;rol=user.user_metadata&&user.user_metadata.rol==='cliente'?'cliente':'abogado';
+ $('#main').innerHTML='<p class="muted">Cargando tu información…</p>';
+ try{await cargar()}catch(e){toast('No se pudo cargar: '+(e.message||e))}
+ pintar();
+}
+(async()=>{
+ try{
+  const c=await (await fetch('/api/config')).json();
+  if(!c.url||!c.anon)throw new Error('falta configuración');
+  sb=window.supabase.createClient(c.url,c.anon);
+ }catch(e){$('#main').innerHTML='<div class="card"><h2>Falta conectar la base de datos</h2><p class="muted">Revisa que en Vercel estén SUPABASE_URL y SUPABASE_ANON_KEY, y vuelve a publicar.</p></div>';return}
+ const {data}=await sb.auth.getSession();
+ if(data.session)await entrar(data.session);else pintar();
+ sb.auth.onAuthStateChange((ev,s)=>{if(ev==='SIGNED_OUT'){user=null;pintar()}});
+})();
+}
+</script>
+</body>
+</html>
