@@ -372,6 +372,14 @@ function enviarCorreo(para,asunto,cuerpo){
  else window.open(`https://mail.google.com/mail/?view=cm&fs=1&to=${e(para||'')}&su=${e(asunto)}&body=${e(cuerpo)}`,'_blank','noopener');
  toast(para?'Se abrió tu correo con el mensaje listo. Revísalo y envíalo.':'Se abrió tu correo. Falta el correo del cliente: escríbelo ahí o guárdalo en su ficha.');
 }
+/* Reporte quincenal: cada cliente con asuntos activos lo recibe cada 15 días */
+const ultimoRep=c=>c.ultimoReporte||String(c.creado||'').slice(0,10);
+const proximoRep=c=>{const d=parseF(ultimoRep(c));d.setDate(d.getDate()+15);return fmt(d)};
+const reportesPendientes=()=>Object.values(S.clientes).filter(c=>Object.values(S.asuntos).some(a=>a.cliente===c.id&&['aceptada','contrato','seguimiento'].includes(a.etapa))&&ultimoRep(c)&&dias(proximoRep(c))<=0);
+function marcarReporte(cl){const r=cl.reporte||{};cl.ultimoReporte=hoy();guardar(cl,false);
+ const lb=Object.values(S.libros).find(l=>l.cliente===cl.id);
+ if(lb&&r.txt&&!(lb.reportes||[]).some(x=>x.desde===r.desde&&x.hasta===r.hasta&&x.txt===r.txt)){(lb.reportes=lb.reportes||[]).unshift({fecha:hoy(),desde:r.desde,hasta:r.hasta,txt:r.txt});lb.reportes=lb.reportes.slice(0,24);guardar(lb,false)}
+ for(const x of Object.values(S.asuntos).filter(x=>x.cliente===cl.id&&x.etapa!=='noacepto')){log(x,`Reporte quincenal enviado al cliente (del ${r.desde||'—'} al ${r.hasta||'—'}).`);guardar(x,false)}}
 function textoDocs(a,medio){const c=S.clientes[a.cliente]||{};const docs=String(a.ficha?.documentos||'').split('\n').map(s=>s.replace(/^[-•\d.\s]+/,'').trim()).filter(Boolean);
  return `Hola ${(c.nombre||'').split(' ')[0]}, para avanzar con su asunto necesito que me comparta:\n${docs.map((d,i)=>`${i+1}. ${d}`).join('\n')}\n\nPuede mandarme fotos claras ${medio}. Gracias.${S.perfil.nombre?'\n'+S.perfil.nombre:''}`}
 function copiar(t){navigator.clipboard.writeText(t).then(()=>toast('Copiado'),()=>toast('No se pudo copiar: selecciona el texto y cópialo'))}
@@ -459,6 +467,7 @@ function vInicio(){
    <a class="fig ${nv.length?'alert':''}" href="#terminos"><b>${nv.length}</b><span>Términos sin verificar</span></a>
    <a class="fig" href="#porcerrar"><b>${pc.length}</b><span>Propuestas por cerrar</span></a>
   </div></div>
+  ${reportesPendientes().map(c=>`<div class="notice red"><p><b>Toca mandar el reporte quincenal a ${esc(c.nombre)}.</b> El último fue el ${esc(fLarga(ultimoRep(c)))}.</p><div class="row"><button class="btn sm pri" data-act="rep-ir" data-c="${c.id}">Preparar reporte</button></div></div>`).join('')}
   ${sc.map(a=>`<p class="notice red"><b>${esc(nomCli(a))}</b> aceptó la propuesta de «${esc(a.titulo)}» y aún no firma contrato. <a href="#${a.id}" data-tab="contrato">Preparar contrato</a></p>`).join('')}
   <div class="sec" id="terminos"><h2>Términos</h2>${conT.length?conT.map(({a,n})=>`<a class="term" href="#${a.id}" data-tab="seguimiento"><span class="dot ${semaforo(n)}"></span>
    <span><b>${esc(a.seg.terminoDesc||'Término')}</b><br><span class="muted">${esc(nomCli(a))} · ${esc(a.titulo)}</span> ${a.seg.verificado?'<span class="badge ok">Verificado</span>':'<span class="badge nv">Sin verificar</span>'}</span>
@@ -571,8 +580,8 @@ function vCliente(c){
  <div class="sec"><h2>Asuntos</h2>${as.map(a=>{const n=a.seg?.termino&&a.etapa==='seguimiento'?dias(a.seg.termino):null;return `<a class="term" href="#${a.id}"><span class="dot ${n!=null?semaforo(n):''}" style="${n==null?'background:var(--line)':''}"></span><span><b>${esc(a.titulo)}</b><br><span class="muted">${esc(a.materia||a.servicio)} · ${ELAB[a.etapa]}${a.seg?.expediente?' · Exp. '+esc(a.seg.expediente):''}</span></span><span class="d">${n!=null?fCorta(a.seg.termino)+'<small>'+cuando(n)+'</small>':''}</span></a>`}).join('')||'<p class="muted">Sin asuntos.</p>'}
   ${lb?`<a class="term" href="#${lb.id}"><span class="dot" style="background:var(--gold)"></span><span><b>Libro azul</b><br><span class="muted">Corporativo · actualizado ${esc(lb.act||'')}</span></span><span class="d">Abrir</span></a>`:''}
   <div class="row" style="margin-top:12px"><button class="btn" data-act="otro" data-c="${c.id}">+ Otro asunto</button>${lb?'':`<button class="btn" data-act="mk-libro" data-c="${c.id}">+ Libro azul (empresa)</button>`}</div></div>
- <div class="sec card"><h2>Reporte quincenal</h2><p class="muted">Junta en un solo documento todos los asuntos del cliente${lb?' y su parte corporativa':''}: qué se hizo en el periodo, en qué va cada uno, lo que sigue, los próximos términos y su estado de cuenta.</p>
-  <div class="row" style="align-items:flex-end"><div class="field" style="margin:0"><label for="rp-d">Desde</label><input type="date" id="rp-d" value="${esc(r.desde||sumar(-15))}"></div><div class="field" style="margin:0"><label for="rp-h">Hasta</label><input type="date" id="rp-h" value="${esc(r.hasta||hoy())}"></div>
+ <div class="sec card"><h2>Reporte quincenal</h2>${ultimoRep(c)?`<p style="margin:0 0 8px"><span class="dot ${dias(proximoRep(c))<=0?'r':'g'}" style="vertical-align:middle"></span> Último reporte: <b>${esc(fLarga(ultimoRep(c)))}</b> · Próximo: <b>${esc(fLarga(proximoRep(c)))}</b></p>`:''}<p class="muted">Junta en un solo documento todos los asuntos del cliente${lb?' y su parte corporativa':''}: qué se hizo en el periodo, en qué va cada uno, lo que sigue, los próximos términos y su estado de cuenta.</p>
+  <div class="row" style="align-items:flex-end"><div class="field" style="margin:0"><label for="rp-d">Desde</label><input type="date" id="rp-d" value="${esc(r.desde||c.ultimoReporte||sumar(-15))}"></div><div class="field" style="margin:0"><label for="rp-h">Hasta</label><input type="date" id="rp-h" value="${esc(r.hasta||hoy())}"></div>
   <div class="field" style="margin:0;flex:1 1 220px"><label for="rp-i">Instrucción (opcional)</label><input type="text" id="rp-i" placeholder="Ej.: tono formal; pedir el pago pendiente" value="${esc(r.instr||'')}"></div>
   <button class="btn pri" data-act="rep">Generar reporte</button><span class="prog"></span></div>
   ${r.txt?`<div style="margin-top:16px">${`<div class="field"><label for="rp-txt">Reporte del ${esc(fLarga(r.desde))} al ${esc(fLarga(r.hasta))} (editable)</label><textarea class="doc" id="rp-txt" data-c="reporte.txt">${esc(r.txt)}</textarea></div>`}
@@ -605,13 +614,17 @@ Reglas: usa solo los datos dados. Si un asunto no tuvo movimientos en el periodo
 
 /* ---------- libro azul ---------- */
 function vLibro(l,ro){
- const T=[...Object.entries(LB).map(([k,v])=>[k,v.t]),['personalidad','Personalidad actualizada']];if(!ro)T.push(['acceso','Acceso del cliente']);
+ const T=[...Object.entries(LB).map(([k,v])=>[k,v.t]),['personalidad','Personalidad actualizada'],['reportes','Reportes']];if(!ro)T.push(['acceso','Acceso del cliente']);
  if(!T.some(t=>t[0]===ltab))ltab='historial';
  let body='';
  if(ltab==='personalidad')body=ro?`<div class="card"><p style="white-space:pre-wrap;font-family:Georgia,serif;margin:0">${esc(l.personalidad||'Tu abogado aún no captura la personalidad actualizada.')}</p></div>
    <div class="row" style="margin-top:12px"><button class="btn" data-act="lb-copy">Copiar</button><button class="btn pri" data-act="lb-word">Descargar Word</button></div>`:
   `<div class="field"><label for="lb-pers">Personalidad actualizada: legal existencia, órgano de administración y apoderados</label><textarea class="doc" id="lb-pers" data-l="personalidad">${esc(l.personalidad||'')}</textarea></div>
    <div class="row"><button class="btn pri" data-act="lb-pers">Redactar con IA desde el historial</button><button class="btn" data-act="lb-copy">Copiar</button><button class="btn" data-act="lb-word">Descargar Word</button><span class="prog"></span></div>`;
+ else if(ltab==='reportes'){const rs=l.reportes||[];
+  body=`<p class="muted">${ro?'Los reportes que te ha enviado tu abogado sobre tus asuntos.':'Aquí queda una copia de cada reporte quincenal que envías a este cliente. Él también la ve en su portal.'}</p>
+  ${rs.length?rs.map((x,i)=>`<details class="rw" ${i===0?'open':''}><summary><b>Reporte del ${esc(fLarga(x.desde))} al ${esc(fLarga(x.hasta))}</b> <span class="muted">· enviado el ${esc(fLarga(x.fecha))}</span></summary><div><p style="white-space:pre-wrap;font-family:Georgia,serif">${esc(x.txt)}</p>
+   <div class="row"><button class="btn" data-act="lbr-word" data-i="${i}">Descargar Word</button></div></div></details>`).join(''):`<p class="muted">${ro?'Aún no hay reportes.':'Aún no se ha enviado ningún reporte. Se guardan aquí al enviarlo desde la ficha del cliente.'}</p>`}`}
  else if(ltab==='acceso'){const ac=S.accesos.filter(x=>x.libro_id===l.id);
   body=`<div class="card"><h2 style="font-size:20px">Quién puede consultar este libro azul</h2><p class="muted">Tu cliente entra a <b>${esc(location.origin)}</b> con su correo y contraseña. Solo ve este libro azul, sin poder modificarlo, y nada de tus asuntos ni honorarios. Los renglones marcados «por revisar» no se le muestran.</p>
   ${ac.length?ac.map(x=>`<div class="term" style="grid-template-columns:16px minmax(0,1fr) auto"><span class="dot g"></span><span>${esc(x.email)}<br><span class="muted">Desde ${esc(fCorta(String(x.created_at).slice(0,10)))}</span></span><button class="btn sm warn" data-act="ac-x" data-id="${x.id}">Quitar acceso</button></div>`).join(''):'<p class="muted">Nadie tiene acceso todavía.</p>'}
@@ -686,17 +699,18 @@ document.addEventListener('click',async e=>{
  if(act==='salir'){await sb.auth.signOut();location.hash='';location.reload();return}
  if(act==='mic'){if(!rec)return;if(b.classList.contains('live')){rec.stop();return}micTarget=b.dataset.t;try{rec.start()}catch(err){}return}
  if(act==='side'){document.body.classList.toggle('side');return}
+ if(act==='rep-ir'){const c=S.clientes[b.dataset.c];if(!c)return;location.hash=c.id;setTimeout(()=>{const x=$('[data-act=rep]');if(x)x.click()},400);return}
  if(act==='otro'){preCliente=b.dataset.c;if(location.hash==='#nueva')pintar();else location.hash='nueva';return}
  if(act==='mk-libro'){const c=S.clientes[b.dataset.c];const nl={tipo:'libro',id:uid('l'),cliente:c.id,empresa:c.nombre,rfc:'',historial:[],asambleas:[],contratos:[],socios:[],personalidad:'',demo:!!c.demo};tocarLibro(nl);ltab='historial';guardar(nl,false);location.hash=nl.id;return}
  if(act==='wsp'){const ax=actual(),cx=S.clientes[ruta]||(ax&&S.clientes[ax.cliente])||{};
   let txt;if(b.dataset.src==='docs')txt=textoDocs(ax,'por aquí');else{const el=document.getElementById(b.dataset.src);txt=el?(el.value??el.textContent):''}
   if(!txt.trim()){toast('No hay texto para enviar');return}
-  enviarWhatsApp(cx.tel,txt);
+  enviarWhatsApp(cx.tel,txt);if(b.dataset.src==='rp-txt'&&S.clientes[ruta]){marcarReporte(cx);setTimeout(pintar,300);return}
   if(ax){log(ax,'Se preparó mensaje de WhatsApp al cliente.');guardar(ax,false)}return}
  if(act==='mail'){const ax=actual(),cx=S.clientes[ruta]||(ax&&S.clientes[ax.cliente])||{};
   let cuerpo;if(b.dataset.src==='docs')cuerpo=textoDocs(ax,'respondiendo a este correo');else{const el=document.getElementById(b.dataset.src);cuerpo=el?(el.value??el.textContent):''}
   if(!cuerpo.trim()){toast('No hay texto para enviar');return}
-  enviarCorreo(cx.correo,b.dataset.subj,cuerpo);
+  enviarCorreo(cx.correo,b.dataset.subj,cuerpo);if(b.dataset.src==='rp-txt'&&S.clientes[ruta]){marcarReporte(cx);setTimeout(pintar,300);return}
   if(ax){log(ax,'Se preparó correo al cliente: «'+b.dataset.subj+'».');guardar(ax,false)}return}
  if(act==='copy'){const el=document.getElementById(b.dataset.src);copiar(el.value??el.textContent);return}
  if(act==='word'){const el=document.getElementById(b.dataset.src);bajarWord(el.value??el.textContent,b.dataset.n+' - '+(a?nomCli(a)+' - '+a.titulo:''));return}
@@ -712,6 +726,7 @@ document.addEventListener('click',async e=>{
   if(act==='lb-x'){if(!await ask('¿Quitar este renglón del libro azul?','Quitar'))return;l[ltab].splice(Number(b.dataset.i),1);abierto='';tocarLibro(l);guardar(l);return}
   if(act==='lb-ok'){l[ltab][Number(b.dataset.i)].revisar=false;tocarLibro(l);guardar(l);return}
   if(act==='lb-copy'){copiar(l.personalidad||'');return}
+  if(act==='lbr-word'){const x=(l.reportes||[])[Number(b.dataset.i)];if(x)bajarWord('REPORTE DE ASUNTOS\n'+l.empresa+'\nDel '+fLarga(x.desde)+' al '+fLarga(x.hasta)+'\n\n'+x.txt,'Reporte '+x.desde+' a '+x.hasta+' - '+l.empresa);return}
   if(act==='lb-word'){bajarWord('PERSONALIDAD ACTUALIZADA\n'+l.empresa+'\n\n'+(l.personalidad||''),'Personalidad - '+l.empresa);return}
   if(act==='lb-ia')return conBoton(b,()=>llenarRenglon(l));
   if(act==='lb-pers')return conBoton(b,()=>redactarPersonalidad(l));
@@ -722,7 +737,7 @@ document.addEventListener('click',async e=>{
  const cl=S.clientes[ruta];
  if(cl){
   if(act==='rep')return conBoton(b,()=>generarReporte(cl));
-  if(act==='rep-log'){const r=cl.reporte;for(const x of Object.values(S.asuntos).filter(x=>x.cliente===cl.id&&x.etapa!=='noacepto')){log(x,`Reporte quincenal enviado al cliente (del ${r.desde} al ${r.hasta}).`);guardar(x,false)}toast('Anotado en la bitácora de cada asunto');return}
+  if(act==='rep-log'){marcarReporte(cl);toast('Anotado. El próximo reporte toca el '+fLarga(proximoRep(cl))+'.');pintar();return}
  }
  if(!a)return;
  if(act==='wa'){copiar(textoDocs(a,'por aquí'));return}
@@ -860,8 +875,8 @@ const EJ_PLATICA=`Vino la señora Laura Méndez Ochoa. Es dueña de un local com
 const EJ_ACUERDO=`Guadalajara, Jalisco, a nueve de diciembre de dos mil veintiséis.
 Agréguese a sus autos el escrito presentado por JORGE LUIS PÉREZ RAMOS, parte demandada, por medio del cual da contestación a la demanda entablada en su contra y opone las excepciones que estima procedentes. Se le tiene contestando en tiempo. Con el escrito de contestación y las excepciones opuestas, córrase traslado a la parte actora para que, dentro del término de tres días, manifieste lo que a su derecho convenga. Se tiene a la parte demandada señalando domicilio para recibir notificaciones. Notifíquese.`;
 function cargarDemo(){
- const mk=n=>{const id=uid('c');guardar({tipo:'cliente',id,nombre:n,demo:true,creado:ahora()},false);return id};
- const c1=mk('María Fernanda Ruiz Ortega'),c2=mk('Comercializadora del Bajío, S.A. de C.V.'),c3=mk('Roberto Salinas Vega');
+ const mk=(n,x={})=>{const id=uid('c');guardar({tipo:'cliente',id,nombre:n,demo:true,creado:ahora(),...x},false);return id};
+ const c1=mk('María Fernanda Ruiz Ortega',{ultimoReporte:sumar(-16)}),c2=mk('Comercializadora del Bajío, S.A. de C.V.'),c3=mk('Roberto Salinas Vega');
  const base=(cl,t,serv,mat,et,hon,f,extra={})=>{const a={tipo:'asunto',id:uid('a'),cliente:cl,titulo:t,servicio:serv,materia:mat,etapa:et,honorarios:hon,creado:ahora(),demo:true,platica:'(Ejemplo ficticio)',ficha:f,seg:{total:hon},bitacora:[{t:ahora(),txt:'Ejemplo ficticio cargado.'}],...extra};
   a.propuestaTxt=armarPropuesta(a,{etapas:extra.etapas||[{nombre:'Estudio y estrategia',detalle:'Revisión de documentos y definición de la vía.'},{nombre:'Primera instancia',detalle:'Demanda, audiencias, pruebas y alegatos hasta sentencia.'}],forma_pago:'50% a la firma del contrato y 50% al dictarse sentencia de primera instancia.',vigencia:'15 días naturales'});delete a.etapas;guardar(a,false);return a};
  base(c1,'Juicio de arrendamiento: local en Tlaquepaque','Juicio','Civil','seguimiento','60000',
