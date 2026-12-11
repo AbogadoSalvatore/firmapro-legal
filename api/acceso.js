@@ -25,7 +25,7 @@ module.exports = async (req, res) => {
   // 2. Crear el usuario del cliente (si ya existe, se conserva su contraseña)
   const c = await fetch(`${URL}/auth/v1/admin/users`, {
     method: 'POST',
-    headers: { apikey: SK, Authorization: 'Bearer ' + SK, 'Content-Type': 'application/json' },
+    headers: Object.assign({ apikey: SK, 'Content-Type': 'application/json' }, SK.startsWith('eyJ') ? { Authorization: 'Bearer ' + SK } : {}),
     body: JSON.stringify({ email: correo, password, email_confirm: true, user_metadata: { rol: 'cliente' } })
   });
   let existente = false;

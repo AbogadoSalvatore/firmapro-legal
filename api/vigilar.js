@@ -16,7 +16,8 @@ const plano = s => s.split('').map(c => c.normalize('NFD').charAt(0).toLowerCase
 module.exports = async (req, res) => {
   const URL = process.env.SUPABASE_URL, SK = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!SK) return res.status(500).json({ error: 'Falta SUPABASE_SERVICE_ROLE_KEY en Vercel' });
-  const H = { apikey: SK, Authorization: 'Bearer ' + SK, 'Content-Type': 'application/json' };
+  // Las llaves nuevas (sb_secret_) van solo en apikey; las viejas (eyJ...) también en Authorization.
+  const H = Object.assign({ apikey: SK, 'Content-Type': 'application/json' }, String(SK).startsWith('eyJ') ? { Authorization: 'Bearer ' + SK } : {});
 
   // Lo llama Vercel Cron (con CRON_SECRET) o el abogado con su sesión (solo revisa sus asuntos)
   let filtro = '';
