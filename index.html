@@ -511,6 +511,7 @@ function tContrato(a){
  <button class="btn" data-act="gen-contrato">Volver a elaborar</button>
  ${a.etapa==='aceptada'||a.etapa==='contrato'?'<button class="btn gold" data-act="firmado">Contrato firmado: iniciar seguimiento</button>':''}<span class="prog"></span></div>`}
 function tSeg(a){
+ if(a.seg&&a.seg.fuente==='jalisco'&&!JAL.cargando&&(!JAL.materias||(a.seg.jalMateria&&!JAL.juzgados[a.seg.jalMateria]))){JAL.cargando=true;setTimeout(()=>cargarJal(a.seg.jalMateria).finally(()=>JAL.cargando=false))}
  if(ETAPAS.indexOf(a.etapa)<5)return `<div class="card empty"><h2>El seguimiento empieza al firmar el contrato.</h2><button class="btn" data-tabb="contrato">Ir al contrato</button></div>`;
  const g=a.seg||{},n=dias(g.termino),r=a.notif;const tot=num(g.total),pag=num(g.pagado);
  const avs=S.avisos.filter(x=>x.asunto_id===a.id);
@@ -525,7 +526,10 @@ function tSeg(a){
   <div class="money" style="margin-top:12px"><div><span class="muted">Honorarios</span><b>${tot?mxn(tot):'—'}</b></div><div><span class="muted">Pagado</span><b>${mxn(pag)}</b></div><div><span class="muted">Saldo</span><b style="color:${tot-pag>0?'var(--red)':'inherit'}">${tot?mxn(tot-pag):'—'}</b></div></div>
   <div class="grid2" style="margin-top:10px">${inp('total','Honorarios pactados','number')}<div class="field"><label for="pago">Registrar pago</label><div class="row" style="flex-wrap:nowrap"><input type="number" id="pago" placeholder="Monto"><button class="btn" data-act="pago">Agregar</button></div></div></div></div></div>
  <div class="sec card"><h2>Boletín judicial</h2><p class="muted">Cada mañana, después de las 10:00, FirmaPro revisa este boletín y te avisa en Inicio si aparece tu expediente o tus partes.</p>
-  <div class="grid2">${inp('boletin','Enlace público del boletín','url','https://…')}${inp('buscar','Buscar además (partes, separadas por coma)','text','Ej.: Ruiz Ortega, Pérez Ramos')}</div>
+  <div class="field"><label for="f-seg.fuente">¿Dónde se publica?</label><select id="f-seg.fuente" data-f="seg.fuente"><option value="">Página pública del boletín (enlace)</option><option value="jalisco" ${g.fuente==='jalisco'?'selected':''}>Boletín Judicial de Jalisco (consulta directa)</option></select></div>
+  ${g.fuente==='jalisco'?`<div class="grid2"><div class="field"><label for="f-seg.jalMateria">Materia</label><select id="f-seg.jalMateria" data-f="seg.jalMateria">${opcionesJal(JAL.materias,g.jalMateria,'Elige la materia')}</select></div><div class="field"><label for="f-seg.jalJuzgado">Juzgado</label><select id="f-seg.jalJuzgado" data-f="seg.jalJuzgado">${opcionesJal(JAL.juzgados[g.jalMateria],g.jalJuzgado,g.jalMateria?'Elige el juzgado':'Primero la materia')}</select></div></div>
+  <p class="muted" style="font-size:13.5px;margin-top:0">Cada mañana se consulta lo que publicó ese juzgado y se busca tu número de expediente y tus partes.</p>`:inp('boletin','Enlace público del boletín','url','https://…')}
+  ${inp('buscar','Buscar además (partes, separadas por coma)','text','Ej.: Ruiz Ortega, Pérez Ramos')}
   <div class="row"><button class="btn" data-act="vigilar">Revisar boletín ahora</button><span class="prog" id="vg-res"></span></div>
   ${avs.length?`<ul class="log" style="margin-top:12px">${avs.map(x=>`<li><time>${esc(fCorta(x.dia))}</time><span>Apareció en el boletín.<span class="frag" style="display:block">${esc(x.fragmento||'')}</span></span></li>`).join('')}</ul>`:''}</div>
  <div class="sec card"><h2>Me notificaron</h2><p class="muted">Pega el acuerdo y la fecha en que te notificaron. Se actualizan lo último, lo que sigue, el término (sin verificar) y la bitácora.</p>
@@ -652,6 +656,8 @@ document.addEventListener('input',e=>{
 document.addEventListener('change',e=>{const t=e.target;
  if(t.type==='file'){const fn=t.parentElement.querySelector('.fn');if(fn)fn.textContent=nombresArchivos(t)||'Ningún archivo';return}
  if(t.id==='nc-cli'){preCliente=t.value;$('#nc-nuevo').hidden=!!preCliente}
+ if(t.dataset.f==='seg.fuente'||t.dataset.f==='seg.jalMateria'||t.dataset.f==='seg.jalJuzgado'){const a=actual();if(a){clearTimeout(deb[a.id]);setP(a,t.dataset.f,t.value);if(t.dataset.f==='seg.jalMateria')a.seg.jalJuzgado='';
+  const o=t.options[t.selectedIndex];if(t.dataset.f==='seg.jalJuzgado')a.seg.jalJuzgadoNombre=o?o.text:'';guardar(a);if(a.seg.fuente==='jalisco')cargarJal(a.seg.jalMateria)}return}
  if(t.dataset.f==='seg.total'||t.dataset.f==='seg.termino'){const a=actual();if(a){clearTimeout(deb[a.id]);setP(a,t.dataset.f,t.value);guardar(a)}}
 });
 document.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.open!==undefined&&d.open)abierto=d.dataset.open},true);
@@ -798,9 +804,19 @@ ${instr?'Instrucción del abogado: '+instr:''}
 Texto plano, sin markdown ni asteriscos. Usa los datos del asunto; lo que falte, entre corchetes.`);
  a.borrador={tipo,instr,txt:t};guardar(a);
 }
+/* Boletín de Jalisco: listas de materias y juzgados (se piden una vez) */
+const JAL={materias:null,juzgados:{}};
+const opcionesJal=(xs,v,ph)=>`<option value="">${xs?ph:'Cargando…'}</option>`+(xs||[]).map(o=>`<option value="${esc(o.value)}" ${String(o.value)===String(v)?'selected':''}>${esc(o.label)}</option>`).join('');
+async function cargarJal(materia){
+ try{
+  if(!JAL.materias){JAL.materias=(await api('/api/jalisco',null,'GET')).materias;pintar()}
+  if(materia&&!JAL.juzgados[materia]){JAL.juzgados[materia]=(await api('/api/jalisco?materia='+encodeURIComponent(materia),null,'GET')).juzgados;pintar()}
+ }catch(e){JAL.materias=JAL.materias||[];if(materia)JAL.juzgados[materia]=JAL.juzgados[materia]||[];toast(e.message)}
+}
 async function revisarBoletin(a){
  const g=a.seg||{};
- if(!/^https?:\/\//i.test(g.boletin||''))throw new Error('Escribe el enlace del boletín (debe empezar con https://)');
+ if(g.fuente==='jalisco'){if(!g.jalMateria||!g.jalJuzgado)throw new Error('Elige la materia y el juzgado de Jalisco')}
+ else if(!/^https?:\/\//i.test(g.boletin||''))throw new Error('Escribe el enlace del boletín (debe empezar con https://)');
  clearTimeout(deb[a.id]);const k='asunto:'+a.id;pend[k]=JSON.parse(JSON.stringify(a));flush(k);while(busy[k]||pend[k])await new Promise(r=>setTimeout(r,100));
  const r=await api('/api/vigilar?asunto='+encodeURIComponent(a.id),null,'GET');
  const d=(r.detalle||[])[0];
