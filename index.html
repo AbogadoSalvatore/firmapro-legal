@@ -809,12 +809,13 @@ Texto plano, sin markdown ni asteriscos. Usa los datos del asunto; lo que falte,
 const JAL={materias:null,partidos:{},juzgados:{}};
 const opcionesJal=(xs,v,ph)=>`<option value="">${xs?ph:'Cargando…'}</option>`+(xs||[]).map(o=>`<option value="${esc(o.value)}" ${String(o.value)===String(v)?'selected':''}>${esc(o.label)}</option>`).join('');
 const faltaJal=g=>!JAL.materias||(g.jalMateria&&!JAL.partidos[g.jalMateria])||(g.jalMateria&&g.jalPartido&&!JAL.juzgados[g.jalMateria+':'+g.jalPartido]);
+function avisoJal(que,muestra){ask('Jalisco no mandó la lista de '+que+'. Mándale una captura de este mensaje a quien te ayuda con la app:\n\n'+muestra,'Entendido')}
 async function cargarJal(g){
  const m=g.jalMateria,p=g.jalPartido,k=m+':'+p;
  try{
   if(!JAL.materias){JAL.materias=(await api('/api/jalisco',null,'GET')).materias;pintar()}
-  if(m&&!JAL.partidos[m]){JAL.partidos[m]=(await api('/api/jalisco?materia='+encodeURIComponent(m),null,'GET')).partidos;pintar()}
-  if(m&&p&&!JAL.juzgados[k]){JAL.juzgados[k]=(await api('/api/jalisco?materia='+encodeURIComponent(m)+'&partido='+encodeURIComponent(p),null,'GET')).juzgados;pintar()}
+  if(m&&!JAL.partidos[m]){const r=await api('/api/jalisco?materia='+encodeURIComponent(m),null,'GET');JAL.partidos[m]=r.partidos;if(r.muestra)avisoJal('partidos judiciales',r.muestra);pintar()}
+  if(m&&p&&!JAL.juzgados[k]){const r=await api('/api/jalisco?materia='+encodeURIComponent(m)+'&partido='+encodeURIComponent(p),null,'GET');JAL.juzgados[k]=r.juzgados;if(r.muestra)avisoJal('juzgados',r.muestra);pintar()}
  }catch(e){JAL.materias=JAL.materias||[];if(m)JAL.partidos[m]=JAL.partidos[m]||[];if(m&&p)JAL.juzgados[k]=JAL.juzgados[k]||[];toast(e.message)}
 }
 async function revisarBoletin(a){
