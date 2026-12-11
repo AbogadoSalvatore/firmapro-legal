@@ -25,7 +25,7 @@ Cada asunto sigue este flujo: **Consulta → Propuesta → Enviada → Aceptada 
    - personalidad actualizada, redactada por la IA a partir del historial;
    - captura con IA: se sube el PDF o las fotos de un poder, un acta ordinaria o extraordinaria, una protocolización, una escritura o un contrato. La IA lo agrega donde corresponde (historial, asambleas, contratos o socios) y todo queda "por revisar".
 10. **Portal del cliente.** El abogado da al cliente un usuario y una contraseña. El cliente consulta **solo** el libro azul de su empresa, sin poder modificarlo. Los renglones por revisar no se le muestran.
-11. **Mensajes por correo.** La lista de documentos, la propuesta, el mensaje de "Me notificaron", los borradores y el reporte quincenal se envían al cliente por correo con un clic: se abre Gmail (o la app de correo del abogado) con el destinatario, el asunto y el texto listos. El abogado revisa y envía; la bitácora lo anota.
+11. **Mensajes por WhatsApp y por correo.** La lista de documentos, la propuesta, el mensaje de "Me notificaron", los borradores y el reporte quincenal se envían al cliente con un clic: se abre el chat de WhatsApp del cliente, o Gmail (o la app de correo del abogado), con el mensaje listo. El abogado revisa y envía; la bitácora lo anota.
 
 ## Reglas de confianza
 

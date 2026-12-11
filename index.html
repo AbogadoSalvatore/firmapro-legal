@@ -359,7 +359,13 @@ async function bajarWord(texto,nombre){
  a.href=u;a.download=nombre.replace(/[\\/:*?"<>|]/g,'').slice(0,120)+'.docx';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);
 }
 /* Correo al cliente: abre Gmail (o la app de correo) con destinatario, asunto y texto listos. El abogado revisa y envía. */
-const bMail=(src,subj)=>`<button class="btn gold" data-act="mail" data-src="${src}" data-subj="${esc(subj)}">Enviar por correo</button>`;
+const bMail=(src,subj)=>`<button class="btn gold" data-act="wsp" data-src="${src}">Enviar por WhatsApp</button><button class="btn gold" data-act="mail" data-src="${src}" data-subj="${esc(subj)}">Enviar por correo</button>`;
+/* WhatsApp: abre el chat del cliente con el mensaje escrito. Números de México de 10 dígitos llevan 52 adelante. */
+const telWa=t=>{let d=String(t||'').replace(/\D/g,'');if(d.length===10)d='52'+d;return d.length>=11?d:''};
+function enviarWhatsApp(tel,texto){
+ const n=telWa(tel);window.open(`https://wa.me/${n}?text=${encodeURIComponent(texto)}`,'_blank','noopener');
+ toast(n?'Se abrió WhatsApp con el mensaje listo. Revísalo y envíalo.':'Se abrió WhatsApp. Elige al cliente; para que se abra directo, guarda su teléfono en su ficha.');
+}
 function enviarCorreo(para,asunto,cuerpo){
  const e=encodeURIComponent;
  if(S.perfil.correoCon==='app')location.href=`mailto:${e(para||'')}?subject=${e(asunto)}&body=${e(cuerpo)}`;
@@ -502,7 +508,7 @@ function tFicha(a){const f=a.ficha||{};
  return `<div class="grid2"><div>${ta('ficha.hechos',f.hechos,'Hechos en orden','220')}${ta('ficha.pretension',f.pretension,'Lo que quiere el cliente','90')}</div>
  <div>${ta('ficha.via',f.via,'Vía probable','90')}${ta('ficha.contraparte',f.contraparte,'Contraparte','70')}${ta('ficha.urgencias',f.urgencias,'Urgencias: plazos que podrían estar corriendo','110')}</div></div>
  ${ta('ficha.documentos',f.documentos,'Documentos que hay que pedirle (uno por renglón)','140')}
- <div class="field" style="max-width:420px"><label for="fc-correo">Correo del cliente</label><input type="email" id="fc-correo" data-cc="correo" value="${esc((S.clientes[a.cliente]||{}).correo||'')}" placeholder="cliente@correo.com"></div>
+ <div class="grid2" style="max-width:720px"><div class="field"><label for="fc-tel">WhatsApp del cliente</label><input type="tel" id="fc-tel" data-cc="tel" value="${esc((S.clientes[a.cliente]||{}).tel||'')}" placeholder="33 1234 5678"></div><div class="field"><label for="fc-correo">Correo del cliente</label><input type="email" id="fc-correo" data-cc="correo" value="${esc((S.clientes[a.cliente]||{}).correo||'')}" placeholder="cliente@correo.com"></div></div>
  <div class="row"><button class="btn pri" data-act="wa">Copiar lista para WhatsApp</button>${bMail('docs','Documentos para su asunto: '+a.titulo)}<button class="btn" data-tabb="propuesta">Ver propuesta</button></div>
  <details style="margin-top:18px"><summary class="muted">La plática original</summary><p style="white-space:pre-wrap">${esc(a.platica||'')}</p></details>`}
 function tProp(a){const e=a.etapa;
@@ -560,7 +566,7 @@ function vCliente(c){
  const tot=as.reduce((s,a)=>s+num(a.seg?.total),0),pag=as.reduce((s,a)=>s+num(a.seg?.pagado),0);
  const r=c.reporte||{};
  return `<div class="head"><p class="muted" style="margin:0">Cliente ${c.demo?'<span class="badge demo">Ejemplo ficticio</span>':''}</p><h1>${esc(c.nombre)}</h1></div>
- <div class="field" style="max-width:420px;margin-top:12px"><label for="cl-correo">Correo del cliente</label><input type="email" id="cl-correo" data-c="correo" value="${esc(c.correo||'')}" placeholder="cliente@correo.com"></div>
+ <div class="grid2" style="max-width:720px;margin-top:12px"><div class="field"><label for="cl-tel">WhatsApp del cliente</label><input type="tel" id="cl-tel" data-c="tel" value="${esc(c.tel||'')}" placeholder="33 1234 5678"></div><div class="field"><label for="cl-correo">Correo del cliente</label><input type="email" id="cl-correo" data-c="correo" value="${esc(c.correo||'')}" placeholder="cliente@correo.com"></div></div>
  <div class="money" style="margin:18px 0"><div><span class="muted">Honorarios pactados</span><b>${mxn(tot)}</b></div><div><span class="muted">Pagado</span><b>${mxn(pag)}</b></div><div><span class="muted">Saldo</span><b style="color:${tot-pag>0?'var(--red)':'inherit'}">${mxn(tot-pag)}</b></div></div>
  <div class="sec"><h2>Asuntos</h2>${as.map(a=>{const n=a.seg?.termino&&a.etapa==='seguimiento'?dias(a.seg.termino):null;return `<a class="term" href="#${a.id}"><span class="dot ${n!=null?semaforo(n):''}" style="${n==null?'background:var(--line)':''}"></span><span><b>${esc(a.titulo)}</b><br><span class="muted">${esc(a.materia||a.servicio)} · ${ELAB[a.etapa]}${a.seg?.expediente?' · Exp. '+esc(a.seg.expediente):''}</span></span><span class="d">${n!=null?fCorta(a.seg.termino)+'<small>'+cuando(n)+'</small>':''}</span></a>`}).join('')||'<p class="muted">Sin asuntos.</p>'}
   ${lb?`<a class="term" href="#${lb.id}"><span class="dot" style="background:var(--gold)"></span><span><b>Libro azul</b><br><span class="muted">Corporativo · actualizado ${esc(lb.act||'')}</span></span><span class="d">Abrir</span></a>`:''}
@@ -682,6 +688,11 @@ document.addEventListener('click',async e=>{
  if(act==='side'){document.body.classList.toggle('side');return}
  if(act==='otro'){preCliente=b.dataset.c;if(location.hash==='#nueva')pintar();else location.hash='nueva';return}
  if(act==='mk-libro'){const c=S.clientes[b.dataset.c];const nl={tipo:'libro',id:uid('l'),cliente:c.id,empresa:c.nombre,rfc:'',historial:[],asambleas:[],contratos:[],socios:[],personalidad:'',demo:!!c.demo};tocarLibro(nl);ltab='historial';guardar(nl,false);location.hash=nl.id;return}
+ if(act==='wsp'){const ax=actual(),cx=S.clientes[ruta]||(ax&&S.clientes[ax.cliente])||{};
+  let txt;if(b.dataset.src==='docs')txt=textoDocs(ax,'por aquí');else{const el=document.getElementById(b.dataset.src);txt=el?(el.value??el.textContent):''}
+  if(!txt.trim()){toast('No hay texto para enviar');return}
+  enviarWhatsApp(cx.tel,txt);
+  if(ax){log(ax,'Se preparó mensaje de WhatsApp al cliente.');guardar(ax,false)}return}
  if(act==='mail'){const ax=actual(),cx=S.clientes[ruta]||(ax&&S.clientes[ax.cliente])||{};
   let cuerpo;if(b.dataset.src==='docs')cuerpo=textoDocs(ax,'respondiendo a este correo');else{const el=document.getElementById(b.dataset.src);cuerpo=el?(el.value??el.textContent):''}
   if(!cuerpo.trim()){toast('No hay texto para enviar');return}
