@@ -50,7 +50,6 @@ Las contraseñas y llaves las copias y pegas tú: nunca las escribas en el chat.
 | `SUPABASE_SERVICE_ROLE_KEY` | la llave service_role (secreta) |
 | `OPENROUTER_API_KEY` | la llave `sk-or-…` |
 | `OPENROUTER_MODEL` | `anthropic/claude-sonnet-4.5` |
-| `CRON_SECRET` | cualquier frase larga inventada, por ejemplo `boletin-diario-2026-firmapro` |
 
 4. Oprime **Deploy** y espera a que salga la pantalla de felicitación.
 5. Oprime **Continue to Dashboard** y luego **Visit**. Esa es la dirección de tu app.
@@ -60,7 +59,7 @@ Las contraseñas y llaves las copias y pegas tú: nunca las escribas en el chat.
 1. Entra con el correo y la contraseña que creaste en Supabase.
 2. Oprime **Cargar ejemplo ficticio**.
 3. Abre **Nueva consulta**, oprime **Usar plática de ejemplo** y luego **Generar ficha y propuesta**.
-4. En el asunto "Juicio de arrendamiento", abre la pestaña **Seguimiento** y oprime **Revisar boletín ahora**. Debe decir que el asunto aparece.
+4. En el asunto "Juicio de arrendamiento", abre la pestaña **Seguimiento**, sección **Me notificaron**: oprime **Usar acuerdo de ejemplo** y luego **Analizar**. Sale qué se acordó, qué te toca y el término sin verificar.
 5. Abre el **Libro azul** de Comercializadora del Bajío y entra a **Acceso del cliente**. Dale acceso a un correo tuyo distinto, con una contraseña de prueba.
 6. En la lista de clientes, oprime el nombre **María Fernanda Ruiz Ortega** y luego **Generar reporte**: sale el reporte quincenal de sus dos asuntos.
 7. Abre la app en una ventana de incógnito y entra con ese correo. Debes ver solo el libro azul.
@@ -70,4 +69,3 @@ Las contraseñas y llaves las copias y pegas tú: nunca las escribas en el chat.
 - **"Falta conectar la base de datos"**: revisa `SUPABASE_URL` y `SUPABASE_ANON_KEY` en Vercel. Luego ve a **Deployments → ⋯ → Redeploy**.
 - **Error de OpenRouter**: revisa tu saldo y el nombre del modelo en openrouter.ai/models.
 - **Un PDF no sube**: el límite es 3 MB por PDF. Sube solo las páginas clave o toma fotos.
-- **La revisión del boletín no encuentra nada**: algunos boletines son PDF o requieren un buscador, y esos todavía no se pueden leer.

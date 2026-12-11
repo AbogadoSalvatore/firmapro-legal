@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>FirmaPro Legal</title>
-<meta name="description" content="FirmaPro Legal: el sistema operativo del abogado independiente. Ficha del caso, propuesta, contrato, seguimiento de términos, boletín judicial y libro azul corporativo con portal para el cliente.">
+<meta name="description" content="FirmaPro Legal: el sistema operativo del abogado independiente. Ficha del caso, propuesta, contrato, seguimiento de términos y libro azul corporativo con portal para el cliente.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -207,7 +207,7 @@ const LB={
 
 /* ================= estado ================= */
 let sb=null,user=null,rol='abogado';
-const S={perfil:{},clientes:{},asuntos:{},libros:{},accesos:[],avisos:[]};
+const S={perfil:{},clientes:{},asuntos:{},libros:{},accesos:[]};
 let ruta='inicio',tab='ficha',ltab='historial',preCliente='',filtro='',abierto='';
 const TABLA={perfil:'perfiles',cliente:'clientes',asunto:'asuntos',libro:'libros'};
 const pend={},busy={};
@@ -234,13 +234,13 @@ async function cargar(){
   const l=datos(await sb.from('libros').select('id,datos,updated_at'));
   S.libros={};for(const x of l){S.libros[x.id]={...x.datos,actualizado:x.updated_at}}return;
  }
- const [c,a,l,p,ac,av]=await Promise.all([sb.from('clientes').select('id,datos'),sb.from('asuntos').select('id,datos'),sb.from('libros').select('id,datos,updated_at'),
-  sb.from('perfiles').select('datos').eq('id',user.id).maybeSingle(),sb.from('accesos').select('*').eq('owner',user.id),sb.from('avisos').select('*').order('created_at',{ascending:false}).limit(300)]);
+ const [c,a,l,p,ac]=await Promise.all([sb.from('clientes').select('id,datos'),sb.from('asuntos').select('id,datos'),sb.from('libros').select('id,datos,updated_at'),
+  sb.from('perfiles').select('datos').eq('id',user.id).maybeSingle(),sb.from('accesos').select('*').eq('owner',user.id)]);
  S.clientes={};for(const x of datos(c))S.clientes[x.id]=x.datos;
  S.asuntos={};for(const x of datos(a))S.asuntos[x.id]=x.datos;
  S.libros={};for(const x of datos(l))S.libros[x.id]={...x.datos,actualizado:x.updated_at};
  S.perfil=(p.data&&p.data.datos)||{tipo:'perfil'};
- S.accesos=datos(ac);S.avisos=datos(av);
+ S.accesos=datos(ac);
 }
 async function token(){const {data}=await sb.auth.getSession();return data.session?.access_token||''}
 async function api(path,body,method='POST'){
@@ -430,12 +430,11 @@ function vInicio(){
  const t7=conT.filter(x=>x.n<=7),nv=conT.filter(x=>!x.a.seg.verificado);
  const pc=as.filter(a=>a.etapa==='propuesta'||a.etapa==='enviada');
  const sc=as.filter(a=>a.etapa==='aceptada'||a.etapa==='contrato');
- const av=S.avisos.filter(x=>!x.visto&&S.asuntos[x.asunto_id]);
  const cv=[];for(const l of Object.values(S.libros))(l.contratos||[]).forEach(c=>{const n=dias(c.fin);if(n!=null&&n>=-15&&n<=60)cv.push({l,c,n})});cv.sort((a,b)=>a.n-b.n);
  const anio=new Date().getFullYear(),mes=new Date().getMonth()+1;
  const asam=mes>4?Object.values(S.libros).filter(l=>!(l.asambleas||[]).some(x=>/ordinaria/i.test(x.tipo||'')&&!/extra/i.test(x.tipo||'')&&String(x.fecha).startsWith(String(anio)))):[];
  const p=S.perfil.nombre?S.perfil.nombre.split(' ').slice(0,2).join(' '):'';
- return `<div class="hero"><div><h1>${av.length?`${av.length} asunto${av.length>1?'s':''} en el boletín${t7.length?` y ${t7.length} término${t7.length>1?'s':''} esta semana`:''}.`:t7.length?`${t7.length} término${t7.length>1?'s':''} esta semana${nv.length?`, ${nv.length} sin verificar`:''}.`:'Sin términos urgentes esta semana.'}</h1>
+ return `<div class="hero"><div><h1>${t7.length?`${t7.length} término${t7.length>1?'s':''} esta semana${nv.length?`, ${nv.length} sin verificar`:''}.`:'Sin términos urgentes esta semana.'}</h1>
   <p>${p?esc(p)+', este':'Este'} es el estado de tu despacho al ${fLarga(hoy())}.</p>
   <div class="row" style="margin-top:16px"><a class="btn gold" href="#nueva">Nueva consulta</a></div></div>
   <div class="figs">
@@ -444,8 +443,6 @@ function vInicio(){
    <a class="fig ${nv.length?'alert':''}" href="#terminos"><b>${nv.length}</b><span>Términos sin verificar</span></a>
    <a class="fig" href="#porcerrar"><b>${pc.length}</b><span>Propuestas por cerrar</span></a>
   </div></div>
-  ${av.map(x=>{const a=S.asuntos[x.asunto_id];return `<div class="notice red"><p><b>Tu asunto salió en el boletín del ${esc(fLarga(x.dia))}:</b> ${esc(a.titulo)} · ${esc(nomCli(a))}</p><p class="frag">${esc(x.fragmento||'')}</p>
-   <div class="row"><a class="btn sm pri" href="#${a.id}" data-tab="seguimiento">Ir a «Me notificaron»</a><button class="btn sm" data-act="visto" data-id="${x.id}">Marcar como visto</button></div></div>`}).join('')}
   ${sc.map(a=>`<p class="notice red"><b>${esc(nomCli(a))}</b> aceptó la propuesta de «${esc(a.titulo)}» y aún no firma contrato. <a href="#${a.id}" data-tab="contrato">Preparar contrato</a></p>`).join('')}
   <div class="sec" id="terminos"><h2>Términos</h2>${conT.length?conT.map(({a,n})=>`<a class="term" href="#${a.id}" data-tab="seguimiento"><span class="dot ${semaforo(n)}"></span>
    <span><b>${esc(a.seg.terminoDesc||'Término')}</b><br><span class="muted">${esc(nomCli(a))} · ${esc(a.titulo)}</span> ${a.seg.verificado?'<span class="badge ok">Verificado</span>':'<span class="badge nv">Sin verificar</span>'}</span>
@@ -511,10 +508,8 @@ function tContrato(a){
  <button class="btn" data-act="gen-contrato">Volver a elaborar</button>
  ${a.etapa==='aceptada'||a.etapa==='contrato'?'<button class="btn gold" data-act="firmado">Contrato firmado: iniciar seguimiento</button>':''}<span class="prog"></span></div>`}
 function tSeg(a){
- if(a.seg&&a.seg.fuente==='jalisco'&&!JAL.cargando&&faltaJal(a.seg)){JAL.cargando=true;setTimeout(()=>cargarJal(a.seg).finally(()=>JAL.cargando=false))}
  if(ETAPAS.indexOf(a.etapa)<5)return `<div class="card empty"><h2>El seguimiento empieza al firmar el contrato.</h2><button class="btn" data-tabb="contrato">Ir al contrato</button></div>`;
  const g=a.seg||{},n=dias(g.termino),r=a.notif;const tot=num(g.total),pag=num(g.pagado);
- const avs=S.avisos.filter(x=>x.asunto_id===a.id);
  const inp=(k,l,t='text',ph='')=>`<div class="field"><label for="f-seg.${k}">${l}</label><input type="${t}" id="f-seg.${k}" data-f="seg.${k}" value="${esc(g[k]||'')}" placeholder="${ph}"></div>`;
  return `<div class="grid2"><div class="card">${inp('autoridad','Autoridad')}${inp('expediente','Expediente')}
   ${ta('seg.ultimo',g.ultimo,'Lo último que se hizo','80')}${ta('seg.sigue',g.sigue,'Lo que sigue','80')}</div>
@@ -525,14 +520,6 @@ function tSeg(a){
   <p class="muted" style="font-size:13.5px">Solo tú marcas esta casilla. La IA nunca la marca.</p>
   <div class="money" style="margin-top:12px"><div><span class="muted">Honorarios</span><b>${tot?mxn(tot):'—'}</b></div><div><span class="muted">Pagado</span><b>${mxn(pag)}</b></div><div><span class="muted">Saldo</span><b style="color:${tot-pag>0?'var(--red)':'inherit'}">${tot?mxn(tot-pag):'—'}</b></div></div>
   <div class="grid2" style="margin-top:10px">${inp('total','Honorarios pactados','number')}<div class="field"><label for="pago">Registrar pago</label><div class="row" style="flex-wrap:nowrap"><input type="number" id="pago" placeholder="Monto"><button class="btn" data-act="pago">Agregar</button></div></div></div></div></div>
- <div class="sec card"><h2>Boletín judicial</h2><p class="muted">Cada mañana, después de las 10:00, FirmaPro revisa este boletín y te avisa en Inicio si aparece tu expediente o tus partes.</p>
-  <div class="field"><label for="f-seg.fuente">¿Dónde se publica?</label><select id="f-seg.fuente" data-f="seg.fuente"><option value="">Página pública del boletín (enlace)</option><option value="jalisco" ${g.fuente==='jalisco'?'selected':''}>Boletín Judicial de Jalisco (consulta directa)</option></select></div>
-  ${g.fuente==='jalisco'?`<div class="grid2"><div class="field"><label for="f-seg.jalMateria">Materia</label><select id="f-seg.jalMateria" data-f="seg.jalMateria">${opcionesJal(JAL.materias,g.jalMateria,'Elige la materia')}</select></div><div class="field"><label for="f-seg.jalPartido">Partido judicial</label><select id="f-seg.jalPartido" data-f="seg.jalPartido">${opcionesJal(g.jalMateria?JAL.partidos[g.jalMateria]:[],g.jalPartido,g.jalMateria?'Elige el partido judicial':'Primero la materia')}</select></div></div>
-  <div class="field"><label for="f-seg.jalJuzgado">Juzgado o sala</label><select id="f-seg.jalJuzgado" data-f="seg.jalJuzgado">${opcionesJal(g.jalPartido?JAL.juzgados[g.jalMateria+':'+g.jalPartido]:[],g.jalJuzgado,g.jalPartido?'Elige el juzgado':'Primero el partido judicial')}</select></div>
-  <p class="muted" style="font-size:13.5px;margin-top:0">Cada mañana se consulta lo que publicó ese juzgado y se busca tu número de expediente y tus partes.</p>`:inp('boletin','Enlace público del boletín','url','https://…')}
-  ${inp('buscar','Buscar además (partes, separadas por coma)','text','Ej.: Ruiz Ortega, Pérez Ramos')}
-  <div class="row"><button class="btn" data-act="vigilar">Revisar boletín ahora</button><span class="prog" id="vg-res"></span></div>
-  ${avs.length?`<ul class="log" style="margin-top:12px">${avs.map(x=>`<li><time>${esc(fCorta(x.dia))}</time><span>Apareció en el boletín.<span class="frag" style="display:block">${esc(x.fragmento||'')}</span></span></li>`).join('')}</ul>`:''}</div>
  <div class="sec card"><h2>Me notificaron</h2><p class="muted">Pega el acuerdo y la fecha en que te notificaron. Se actualizan lo último, lo que sigue, el término (sin verificar) y la bitácora.</p>
   <div class="field"><b style="display:block;font-size:14px;margin-bottom:5px">Foto o PDF del acuerdo</b><label class="up"><input type="file" id="nt-file" accept="image/*,application/pdf" multiple><span class="btn gold">Subir foto o PDF</span><span class="muted fn" id="nt-fn">En el juzgado, tómale foto con el celular. Si te llegó por correo, sube el PDF.</span></label></div>
   <div class="field"><div class="row" style="justify-content:space-between"><label for="nt-txt">O pega o dicta el texto del acuerdo</label><span class="row"><button class="btn mic" data-act="mic" data-t="nt-txt">Dictar</button>${a.demo?'<button class="btn" data-act="ej-acuerdo">Usar acuerdo de ejemplo</button>':''}</span></div><textarea id="nt-txt" style="min-height:130px"></textarea><div class="partial" id="partial"></div></div>
@@ -581,8 +568,7 @@ async function generarReporte(c){
  const datos=as.map(a=>{const g=a.seg||{};return {asunto:a.titulo,materia:a.materia||a.servicio,etapa:ELAB[a.etapa],autoridad:g.autoridad||'',expediente:g.expediente||'',
   lo_ultimo:g.ultimo||'',lo_que_sigue:g.sigue||'',proximo_termino:g.termino?{fecha:g.termino,para:g.terminoDesc||'',verificado_por_el_abogado:!!g.verificado}:null,
   honorarios:num(g.total),pagado:num(g.pagado),saldo:num(g.total)-num(g.pagado),
-  movimientos_del_periodo:(a.bitacora||[]).filter(b=>b.t>=desde&&b.t<=fin).map(b=>b.t.slice(0,10)+': '+b.txt),
-  apariciones_en_boletin:S.avisos.filter(x=>x.asunto_id===a.id&&x.dia>=desde&&x.dia<=hasta).map(x=>x.dia)}});
+  movimientos_del_periodo:(a.bitacora||[]).filter(b=>b.t>=desde&&b.t<=fin).map(b=>b.t.slice(0,10)+': '+b.txt)}});
  const corp=lb?{empresa:lb.empresa,asambleas_del_periodo:(lb.asambleas||[]).filter(x=>x.fecha>=desde&&x.fecha<=hasta).map(x=>x.tipo+' '+x.fecha+': '+(x.acuerdos||'')),
   contratos_por_vencer:(lb.contratos||[]).filter(x=>{const n=dias(x.fin);return n!=null&&n>=0&&n<=60}).map(x=>(x.acto||'Contrato')+' con '+(x.comp2||x.comp1||'')+', termina '+x.fin),
   actos_corporativos_recientes:(lb.historial||[]).filter(x=>!x.revisar&&(x.fechaInstr||'')>=desde).map(x=>x.acto+' ('+x.instrumento+')')}:null;
@@ -657,8 +643,6 @@ document.addEventListener('input',e=>{
 document.addEventListener('change',e=>{const t=e.target;
  if(t.type==='file'){const fn=t.parentElement.querySelector('.fn');if(fn)fn.textContent=nombresArchivos(t)||'Ningún archivo';return}
  if(t.id==='nc-cli'){preCliente=t.value;$('#nc-nuevo').hidden=!!preCliente}
- if(['seg.fuente','seg.jalMateria','seg.jalPartido','seg.jalJuzgado'].includes(t.dataset.f)){const a=actual();if(a){clearTimeout(deb[a.id]);setP(a,t.dataset.f,t.value);if(t.dataset.f==='seg.jalMateria'){a.seg.jalPartido='';a.seg.jalJuzgado=''}if(t.dataset.f==='seg.jalPartido')a.seg.jalJuzgado='';
-  const o=t.options[t.selectedIndex];if(t.dataset.f==='seg.jalJuzgado')a.seg.jalJuzgadoNombre=o?o.text:'';guardar(a);if(a.seg.fuente==='jalisco')cargarJal(a.seg)}return}
  if(t.dataset.f==='seg.total'||t.dataset.f==='seg.termino'){const a=actual();if(a){clearTimeout(deb[a.id]);setP(a,t.dataset.f,t.value);guardar(a)}}
 });
 document.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.open!==undefined&&d.open)abierto=d.dataset.open},true);
@@ -691,7 +675,6 @@ document.addEventListener('click',async e=>{
  if(act==='demo'){cargarDemo();return}
  if(act==='demo-x'){if(await ask('¿Quitar todos los clientes, asuntos y libros azules marcados como ejemplo ficticio? Tus datos reales no se tocan.','Quitar ejemplos')){
    for(const x of Object.values(S.libros).filter(x=>x.demo))await borrar(x);for(const x of Object.values(S.asuntos).filter(x=>x.demo))await borrar(x);for(const c of Object.values(S.clientes).filter(c=>c.demo))await borrar(c);location.hash='inicio';pintar()}return}
- if(act==='visto'){const x=S.avisos.find(x=>String(x.id)===b.dataset.id);if(x){x.visto=true;await sb.from('avisos').update({visto:true}).eq('id',x.id);pintar()}return}
  if(act==='gen')return conBoton(b,generarFicha);
  /* libro azul */
  if(l){
@@ -725,7 +708,6 @@ document.addEventListener('click',async e=>{
  if(act==='pago'){const v=num($('#pago').value);if(!v)return toast('Escribe el monto');a.seg=a.seg||{};a.seg.pagado=num(a.seg.pagado)+v;log(a,'Pago registrado: '+mxn(v)+'.');guardar(a);return}
  if(act==='nota'){const v=$('#nota').value.trim();if(!v)return;log(a,v);guardar(a);return}
  if(act==='notif')return conBoton(b,()=>analizarAcuerdo(a));
- if(act==='vigilar')return conBoton(b,()=>revisarBoletin(a));
  if(act==='concluir'){if(!await ask('¿Concluir este asunto? Su historial se conserva.','Concluir'))return;a.etapa='concluido';log(a,'Asunto concluido.');guardar(a);return}
  if(act==='reabrir'){a.etapa='seguimiento';log(a,'Seguimiento reabierto.');guardar(a);return}
  if(act==='borr')return conBoton(b,()=>generarBorrador(a));
@@ -792,7 +774,6 @@ Analiza el acuerdo. Responde SOLO con JSON válido, sin texto adicional:
  a.seg.ultimo='Notificación del '+f+': '+r.acordado;a.seg.sigue=r.me_toca;
  if(r.termino_propuesto&&/^\d{4}-\d{2}-\d{2}$/.test(r.termino_propuesto)){a.seg.termino=r.termino_propuesto;a.seg.terminoDesc=r.descripcion||'Término';a.seg.computo=r.computo;a.seg.verificado=false}
  log(a,`Me notificaron (${f})${archivos.length?' [documento subido: '+archivos.map(x=>x.nombre).join(', ')+']':''}: ${r.acordado}${r.termino_propuesto?' Término propuesto: '+r.termino_propuesto+' (sin verificar).':''}`);
- for(const x of S.avisos.filter(x=>x.asunto_id===a.id&&!x.visto)){x.visto=true;sb.from('avisos').update({visto:true}).eq('id',x.id).then(()=>{})}
  guardar(a);
 }
 async function generarBorrador(a){
@@ -804,32 +785,6 @@ Redacta: ${tipo}. ${guia}
 ${instr?'Instrucción del abogado: '+instr:''}
 Texto plano, sin markdown ni asteriscos. Usa los datos del asunto; lo que falte, entre corchetes.`);
  a.borrador={tipo,instr,txt:t};guardar(a);
-}
-/* Boletín de Jalisco: listas de materias y juzgados (se piden una vez) */
-const JAL={materias:null,partidos:{},juzgados:{}};
-const opcionesJal=(xs,v,ph)=>`<option value="">${xs?ph:'Cargando…'}</option>`+(xs||[]).map(o=>`<option value="${esc(o.value)}" ${String(o.value)===String(v)?'selected':''}>${esc(o.label)}</option>`).join('');
-const faltaJal=g=>!JAL.materias||(g.jalMateria&&!JAL.partidos[g.jalMateria])||(g.jalMateria&&g.jalPartido&&!JAL.juzgados[g.jalMateria+':'+g.jalPartido]);
-function avisoJal(que,muestra){ask('Jalisco no mandó la lista de '+que+'. Mándale una captura de este mensaje a quien te ayuda con la app:\n\n'+muestra,'Entendido')}
-async function cargarJal(g){
- const m=g.jalMateria,p=g.jalPartido,k=m+':'+p;
- try{
-  if(!JAL.materias){JAL.materias=(await api('/api/jalisco',null,'GET')).materias;pintar()}
-  if(m&&!JAL.partidos[m]){const r=await api('/api/jalisco?materia='+encodeURIComponent(m),null,'GET');JAL.partidos[m]=r.partidos;if(r.muestra)avisoJal('partidos judiciales',r.muestra);pintar()}
-  if(m&&p&&!JAL.juzgados[k]){const r=await api('/api/jalisco?materia='+encodeURIComponent(m)+'&partido='+encodeURIComponent(p),null,'GET');JAL.juzgados[k]=r.juzgados;if(r.muestra)avisoJal('juzgados',r.muestra);pintar()}
- }catch(e){JAL.materias=JAL.materias||[];if(m)JAL.partidos[m]=JAL.partidos[m]||[];if(m&&p)JAL.juzgados[k]=JAL.juzgados[k]||[];toast(e.message)}
-}
-async function revisarBoletin(a){
- const g=a.seg||{};
- if(g.fuente==='jalisco'){if(!g.jalMateria||!g.jalPartido||!g.jalJuzgado)throw new Error('Elige la materia, el partido judicial y el juzgado de Jalisco')}
- else if(!/^https?:\/\//i.test(g.boletin||''))throw new Error('Escribe el enlace del boletín (debe empezar con https://)');
- clearTimeout(deb[a.id]);const k='asunto:'+a.id;pend[k]=JSON.parse(JSON.stringify(a));flush(k);while(busy[k]||pend[k])await new Promise(r=>setTimeout(r,100));
- const r=await api('/api/vigilar?asunto='+encodeURIComponent(a.id),null,'GET');
- const d=(r.detalle||[])[0];
- const av=await sb.from('avisos').select('*').order('created_at',{ascending:false}).limit(300);if(!av.error)S.avisos=av.data;
- if(d&&/^Aparece/.test(d.estado))log(a,'Revisión del boletín: '+d.estado+'.');
- guardar(a);
- const el=$('#vg-res');if(el)el.textContent=d?d.estado:'Sin resultado';
- toast(d?d.estado:'Sin resultado');
 }
 async function llenarRenglon(l){
  const txt=($('#lb-txt')?.value||'').trim();const archivos=await leerArchivos($('#lb-file'));
@@ -882,7 +837,7 @@ function cargarDemo(){
   a.propuestaTxt=armarPropuesta(a,{etapas:extra.etapas||[{nombre:'Estudio y estrategia',detalle:'Revisión de documentos y definición de la vía.'},{nombre:'Primera instancia',detalle:'Demanda, audiencias, pruebas y alegatos hasta sentencia.'}],forma_pago:'50% a la firma del contrato y 50% al dictarse sentencia de primera instancia.',vigencia:'15 días naturales'});delete a.etapas;guardar(a,false);return a};
  base(c1,'Juicio de arrendamiento: local en Tlaquepaque','Juicio','Civil','seguimiento','60000',
   {hechos:'1. En febrero de 2025 la clienta rentó un local a Jorge Luis Pérez Ramos.\n2. El arrendatario dejó de pagar en junio de 2025.\n3. Se presentó demanda de terminación y pago de rentas.',pretension:'Recuperar el local y cobrar las rentas vencidas.',via:'Juicio de arrendamiento ante juez civil [VERIFICAR]',contraparte:'Jorge Luis Pérez Ramos',urgencias:'Ninguna urgente: demanda ya presentada.',documentos:'Contrato de arrendamiento\nRecibos de pago\nIdentificación oficial'},
-  {seg:{autoridad:'Juzgado Cuarto de lo Civil (ficticio)',expediente:'1234/2026',ultimo:'Se emplazó al demandado.',sigue:'Esperar contestación de demanda.',termino:sumar(2),terminoDesc:'Desahogar vista de contestación',verificado:false,total:'60000',pagado:'30000',boletin:location.origin+'/boletin-ejemplo.html',buscar:'Ruiz Ortega'}});
+  {seg:{autoridad:'Juzgado Cuarto de lo Civil (ficticio)',expediente:'1234/2026',ultimo:'Se emplazó al demandado.',sigue:'Esperar contestación de demanda.',termino:sumar(2),terminoDesc:'Desahogar vista de contestación',verificado:false,total:'60000',pagado:'30000'}});
  base(c2,'Cobro de pagarés a distribuidor','Juicio','Mercantil','seguimiento','85000',
   {hechos:'1. La empresa vendió mercancía a crédito a un distribuidor.\n2. El distribuidor firmó tres pagarés que no pagó.',pretension:'Cobrar los pagarés más intereses.',via:'Juicio ejecutivo mercantil [VERIFICAR]',contraparte:'Distribuidora ficticia',urgencias:'Revisar prescripción de los pagarés [VERIFICAR]',documentos:'Pagarés originales\nFacturas\nActa constitutiva y poder del representante'},
   {seg:{autoridad:'Juzgado Segundo de lo Mercantil (ficticio)',expediente:'5678/2026',ultimo:'Se admitió la demanda y se ordenó el requerimiento de pago.',sigue:'Diligencia de requerimiento y embargo.',termino:sumar(12),terminoDesc:'Ofrecer pruebas',verificado:true,total:'85000',pagado:'85000'}});

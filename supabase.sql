@@ -64,24 +64,9 @@ create trigger t_clientes before update on clientes for each row execute functio
 create trigger t_asuntos  before update on asuntos  for each row execute function tocar();
 create trigger t_libros   before update on libros   for each row execute function tocar();
 
--- Avisos del boletín: la revisión diaria (10:00 a.m.) anota aquí cuando un asunto aparece
-create table if not exists avisos (
-  id bigint generated always as identity primary key,
-  owner uuid not null references auth.users on delete cascade,
-  asunto_id text not null references asuntos(id) on delete cascade,
-  dia date not null default (now() at time zone 'America/Mexico_City')::date,
-  url text,
-  fragmento text,
-  visto boolean not null default false,
-  created_at timestamptz not null default now(),
-  unique (asunto_id, dia)
-);
-alter table avisos enable row level security;
-create policy "avisos del abogado" on avisos for all using (owner = auth.uid()) with check (owner = auth.uid());
-
 -- Permisos para que la app pueda usar las tablas (la seguridad por renglón de arriba sigue aplicando)
 grant usage on schema public to authenticated, service_role;
-grant select, insert, update, delete on perfiles, clientes, asuntos, libros, accesos, avisos to authenticated, service_role;
+grant select, insert, update, delete on perfiles, clientes, asuntos, libros, accesos to authenticated, service_role;
 grant usage, select on all sequences in schema public to authenticated, service_role;
 
 -- Parche: evita que las reglas de libros y accesos se consulten en círculo

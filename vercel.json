@@ -1,7 +1,5 @@
 {
-  "crons": [{ "path": "/api/vigilar", "schedule": "0 16 * * *" }],
   "functions": {
-    "api/ia.js": { "maxDuration": 60 },
-    "api/vigilar.js": { "maxDuration": 60 }
+    "api/ia.js": { "maxDuration": 60 }
   }
 }
