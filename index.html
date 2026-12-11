@@ -377,7 +377,7 @@ function enviarCorreo(para,asunto,cuerpo){
 /* Reporte quincenal: cada cliente con asuntos activos lo recibe cada 15 días */
 const ultimoRep=c=>c.ultimoReporte||String(c.creado||'').slice(0,10);
 const proximoRep=c=>{const d=parseF(ultimoRep(c));d.setDate(d.getDate()+15);return fmt(d)};
-const reportesPendientes=()=>Object.values(S.clientes).filter(c=>Object.values(S.asuntos).some(a=>a.cliente===c.id&&['aceptada','contrato','seguimiento'].includes(a.etapa))&&ultimoRep(c)&&dias(proximoRep(c))<=0);
+const reportesPendientes=()=>CS().filter(c=>AS().some(a=>a.cliente===c.id&&['aceptada','contrato','seguimiento'].includes(a.etapa))&&ultimoRep(c)&&dias(proximoRep(c))<=0);
 function marcarReporte(cl){const r=cl.reporte||{};cl.ultimoReporte=hoy();guardar(cl,false);
  const lb=Object.values(S.libros).find(l=>l.cliente===cl.id);
  if(lb&&r.txt&&!(lb.reportes||[]).some(x=>x.desde===r.desde&&x.hasta===r.hasta&&x.txt===r.txt)){(lb.reportes=lb.reportes||[]).unshift({fecha:hoy(),desde:r.desde,hasta:r.hasta,txt:r.txt});lb.reportes=lb.reportes.slice(0,24);guardar(lb,false)}
@@ -396,7 +396,7 @@ const bCal=(titulo,fecha,hora,detalles,lugar)=>fecha?`<a class="btn sm" target="
 const TIPOS_EV=['Audiencia','Cita con el cliente','Diligencia','Junta','Otro'];
 function rentab(a){const hrs=(a.horas||[]).reduce((s,x)=>s+num(x.horas),0),gas=(a.gastos||[]).reduce((s,x)=>s+num(x.monto),0),cob=num(a.seg?.pagado),pac=num(a.seg?.total||a.honorarios);
  const util=cob-gas;return {hrs,gas,cob,pac,util,xh:hrs?util/hrs:0,meta:num(S.perfil.tarifa)}}
-function pagosTodos(){const r=[];for(const a of Object.values(S.asuntos))(a.plan||[]).forEach(x=>r.push({a,x,n:dias(x.fecha)}));return r.sort((p,q)=>String(p.x.fecha).localeCompare(String(q.x.fecha)))}
+function pagosTodos(){const r=[];for(const a of AS())(a.plan||[]).forEach(x=>r.push({a,x,n:dias(x.fecha)}));return r.sort((p,q)=>String(p.x.fecha).localeCompare(String(q.x.fecha)))}
 function calCorp(l){const y=new Date().getFullYear(),done=l.cumplidos||{},it=[];
  const ord=(l.asambleas||[]).filter(x=>/ordinaria/i.test(x.tipo||'')&&!/extra/i.test(x.tipo||''));
  const hecha=ord.find(x=>String(x.fecha).startsWith(String(y)));
@@ -406,6 +406,15 @@ function calCorp(l){const y=new Date().getFullYear(),done=l.cumplidos||{},it=[];
  (l.contratos||[]).filter(c=>c.fin).forEach((c,i)=>it.push({k:'ct-'+i+'-'+c.fin,concepto:'Vence contrato: '+(c.acto||'Contrato')+((x=>x?' con '+x:'')([c.comp1,c.comp2].find(z=>z&&z!==l.empresa))),fecha:c.fin,nota:'Decidir si se renueva, se renegocia o se da por terminado.'}));
  (l.vencimientos||[]).forEach(v=>it.push({k:'vc-'+v.id,id:v.id,propio:true,concepto:v.concepto,fecha:v.fecha,nota:v.nota||''}));
  return it.map(x=>({...x,hecho:x.hecho||!!done[x.k],n:dias(x.fecha)})).sort((p,q)=>(p.hecho-q.hecho)||String(p.fecha).localeCompare(String(q.fecha)))}
+/* Clientes archivados: se conservan, pero salen de listas, avisos, agenda y pagos */
+const arch=id=>!!(S.clientes[id]||{}).archivado;
+const CS=()=>Object.values(S.clientes).filter(c=>!c.archivado);
+const AS=()=>Object.values(S.asuntos).filter(a=>!arch(a.cliente));
+const LS=()=>Object.values(S.libros).filter(l=>!arch(l.cliente));
+function vArchivados(){const cs=Object.values(S.clientes).filter(c=>c.archivado).sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));
+ return `<div class="head"><h1>Clientes archivados</h1><p class="muted">Se conservan con todos sus asuntos, bitácoras y libro azul, pero no aparecen en tus listas, avisos, agenda ni pagos.</p></div>
+ ${cs.length?cs.map(c=>{const n=Object.values(S.asuntos).filter(a=>a.cliente===c.id).length;return `<div class="term"><span class="dot" style="background:var(--line)"></span><span><a href="#${c.id}" style="color:inherit"><b>${esc(c.nombre)}</b></a><br><span class="muted">${n} asunto${n===1?'':'s'}${c.archivadoEl?' · archivado el '+esc(fLarga(c.archivadoEl)):''}</span></span>
+  <span class="row" style="justify-content:flex-end"><button class="btn sm pri" data-act="cl-rest" data-c="${c.id}">Restaurar</button><button class="btn sm warn" data-act="cl-del" data-c="${c.id}">Borrar para siempre</button></span></div>`}).join(''):'<p class="muted">No tienes clientes archivados.</p>'}${pie()}`}
 const nomCli=a=>(S.clientes[a.cliente]||{}).nombre||'Cliente';
 const semaforo=(n,lim=7)=>n==null?'':n<=Math.min(3,lim)?'r':n<=lim?'a':'g';
 const cuando=n=>n<0?`Venció hace ${-n} día${n===-1?'':'s'}`:n===0?'Vence hoy':n===1?'Vence mañana':`En ${n} días`;
@@ -419,7 +428,7 @@ function pintarNav(){
 function pintarLado(){
  if(rol!=='abogado'||!user)return;
  const q=filtro.toLowerCase();
- const cls=Object.values(S.clientes).sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));
+ const cls=CS().sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));
  const html=cls.map(c=>{
   const as=Object.values(S.asuntos).filter(a=>a.cliente===c.id).sort((a,b)=>b.creado.localeCompare(a.creado));
   const lb=Object.values(S.libros).find(l=>l.cliente===c.id);
@@ -427,7 +436,8 @@ function pintarLado(){
   return `<div class="cl"><h4><a href="#${c.id}" class="${ruta===c.id?'on':''}" style="font-weight:700;padding:5px 9px">${esc(c.nombre)}</a></h4>${lb?`<a href="#${lb.id}" class="lib ${ruta===lb.id?'on':''}">Libro azul</a>`:''}${as.map(a=>{const n=a.etapa==='seguimiento'&&a.seg?.termino?dias(a.seg.termino):null;
    return `<a href="#${a.id}" class="${ruta===a.id?'on':''}">${esc(a.titulo)}<small>${ELAB[a.etapa]}${n!=null?' · '+cuando(n).toLowerCase():''}</small></a>`}).join('')}
    <button class="otro" data-act="otro" data-c="${c.id}">+ Otro asunto para este cliente</button>${lb?'':`<button class="otro" data-act="mk-libro" data-c="${c.id}">+ Libro azul (empresa)</button>`}</div>`}).join('');
- $('#clist').innerHTML=html||`<p class="muted" style="font-size:14px;margin-top:14px">${cls.length?'Sin resultados.':'Aún no tienes clientes. Empieza con una nueva consulta.'}</p>`;
+ const na=Object.values(S.clientes).filter(c=>c.archivado).length;
+ $('#clist').innerHTML=(html||`<p class="muted" style="font-size:14px;margin-top:14px">${cls.length?'Sin resultados.':'Aún no tienes clientes. Empieza con una nueva consulta.'}</p>`)+(na?`<div class="cl"><a href="#archivados" class="${ruta==='archivados'?'on':''}" style="color:var(--muted)">Archivados (${na})</a></div>`:'');
 }
 function pintar(){
  pintarNav();
@@ -444,6 +454,7 @@ function pintar(){
  if(ruta==='nueva')m.innerHTML=vNueva();
  else if(ruta==='datos')m.innerHTML=vDatos();
  else if(ruta==='agenda')m.innerHTML=vAgenda();
+ else if(ruta==='archivados')m.innerHTML=vArchivados();
  else if(ruta==='pagos')m.innerHTML=vPagos();
  else if(S.asuntos[ruta])m.innerHTML=vAsunto(S.asuntos[ruta]);
  else if(S.libros[ruta])m.innerHTML=vLibro(S.libros[ruta],false);
@@ -467,7 +478,7 @@ function vPortal(ls){
 }
 
 function vInicio(){
- const as=Object.values(S.asuntos);
+ const as=AS();
  if(!as.length&&!Object.keys(S.libros).length)return `<div class="hero"><div><h1>Tu despacho está listo.</h1><p>Platícale a FirmaPro lo que te contó tu cliente. En un minuto tienes la ficha del caso, la propuesta de honorarios y, cuando acepte, el contrato. Después, cada acuerdo se convierte en término, mensaje al cliente y escrito, y el boletín se revisa solo cada mañana.</p>
   <div class="row" style="margin-top:18px"><a class="btn gold" href="#nueva">Nueva consulta</a><button class="btn" data-act="demo">Cargar ejemplo ficticio</button></div></div>
   <div class="figs">${['Consulta','Propuesta','Contrato','Seguimiento'].map((t,i)=>`<div class="fig"><b>${i+1}</b><span>${t}</span></div>`).join('')}</div></div>
@@ -477,9 +488,9 @@ function vInicio(){
  const t7=conT.filter(x=>x.n<=7),nv=conT.filter(x=>!x.a.seg.verificado);
  const pc=as.filter(a=>a.etapa==='propuesta'||a.etapa==='enviada');
  const sc=as.filter(a=>a.etapa==='aceptada'||a.etapa==='contrato');
- const cv=[];for(const l of Object.values(S.libros))(l.contratos||[]).forEach(c=>{const n=dias(c.fin);if(n!=null&&n>=-15&&n<=60)cv.push({l,c,n})});cv.sort((a,b)=>a.n-b.n);
+ const cv=[];for(const l of LS())(l.contratos||[]).forEach(c=>{const n=dias(c.fin);if(n!=null&&n>=-15&&n<=60)cv.push({l,c,n})});cv.sort((a,b)=>a.n-b.n);
  const anio=new Date().getFullYear(),mes=new Date().getMonth()+1;
- const asam=mes>4?Object.values(S.libros).filter(l=>!(l.asambleas||[]).some(x=>/ordinaria/i.test(x.tipo||'')&&!/extra/i.test(x.tipo||'')&&String(x.fecha).startsWith(String(anio)))):[];
+ const asam=mes>4?LS().filter(l=>!(l.asambleas||[]).some(x=>/ordinaria/i.test(x.tipo||'')&&!/extra/i.test(x.tipo||'')&&String(x.fecha).startsWith(String(anio)))):[];
  const p=S.perfil.nombre?S.perfil.nombre.split(' ').slice(0,2).join(' '):'';
  return `<div class="hero"><div><h1>${t7.length?`${t7.length} término${t7.length>1?'s':''} esta semana${nv.length?`, ${nv.length} sin verificar`:''}.`:'Sin términos urgentes esta semana.'}</h1>
   <p>${p?esc(p)+', este':'Este'} es el estado de tu despacho al ${fLarga(hoy())}.</p>
@@ -506,7 +517,7 @@ const pie=()=>`<div class="foot row" style="justify-content:space-between"><span
  <span class="row"><button class="btn" data-act="demo">Cargar ejemplo ficticio</button>${Object.values(S.asuntos).some(a=>a.demo)||Object.values(S.libros).some(l=>l.demo)?'<button class="btn warn" data-act="demo-x">Quitar ejemplos</button>':''}</span></div>`;
 
 function vNueva(){
- const cls=Object.values(S.clientes).sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));
+ const cls=CS().sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));
  return `<div class="head"><h1>Nueva consulta</h1><p class="muted">Pega o dicta lo que te platicó el cliente, en tus propias palabras.</p></div>
  <div class="card"><div class="grid2">
   <div class="field"><label for="nc-cli">Cliente</label><select id="nc-cli"><option value="">Cliente nuevo</option>${cls.map(c=>`<option value="${c.id}" ${c.id===preCliente?'selected':''}>${esc(c.nombre)}</option>`).join('')}</select></div>
@@ -611,18 +622,18 @@ function rowPago(a,x,conAsunto){const n=dias(x.fecha),c=S.clientes[a.cliente]||{
  return `<div class="term"><span class="dot ${x.pagado?'g':n<0?'r':semaforo(n,15)}"></span><span><b>${mxn(num(x.monto))}</b> · ${esc(x.concepto||'Pago')} ${x.pagado?'<span class="badge ok">Pagado</span>':n<0?'<span class="badge nv">Vencido</span>':''}<br><span class="muted">${conAsunto?`<a href="#${a.id}" data-tab="seguimiento" style="color:inherit">${esc(nomCli(a))} · ${esc(a.titulo)}</a> · `:''}${esc(fLarga(x.fecha))}${x.pagado?'':' · '+cuando(n).replace('Vence','Se paga')}</span></span>
   <span class="row">${x.pagado?`<button class="btn sm" data-act="pl-pag" data-a="${a.id}" data-id="${x.id}">Deshacer</button>`:`<button class="btn sm pri" data-act="pl-pag" data-a="${a.id}" data-id="${x.id}">Marcar pagado</button><button class="btn sm gold" data-act="pl-wa" data-a="${a.id}" data-id="${x.id}">Recordar por WhatsApp</button>${bCal('Cobro '+mxn(num(x.monto))+' · '+(c.nombre||''),x.fecha,'',(x.concepto||'')+' · '+a.titulo)}`}${conAsunto?'':`<button class="btn sm warn" data-act="pl-x" data-id="${x.id}">Quitar</button>`}</span></div>`}
 function vAgenda(){const it=[];
- for(const a of Object.values(S.asuntos)){const g=a.seg||{};
+ for(const a of AS()){const g=a.seg||{};
   if(a.etapa==='seguimiento'&&g.termino)it.push({f:g.termino,h:'',t:'Término: '+(g.terminoDesc||''),s:nomCli(a)+' · '+a.titulo,href:'#'+a.id,tab:'seguimiento',badge:g.verificado?'<span class="badge ok">Verificado</span>':'<span class="badge nv">Sin verificar</span>',cal:bCal('Término: '+(g.terminoDesc||'')+' · '+a.titulo,g.termino,'','Cliente: '+nomCli(a),g.autoridad)});
   (a.eventos||[]).forEach(x=>it.push({f:x.fecha,h:x.hora,t:x.tipo+(x.nota?' · '+x.nota:''),s:nomCli(a)+' · '+a.titulo+(x.lugar?' · '+x.lugar:''),href:'#'+a.id,tab:'seguimiento',cal:bCal(x.tipo+' · '+a.titulo,x.fecha,x.hora,'Cliente: '+nomCli(a),x.lugar)}));
   (a.plan||[]).filter(x=>!x.pagado).forEach(x=>it.push({f:x.fecha,h:'',t:'Cobro '+mxn(num(x.monto)),s:nomCli(a)+' · '+(x.concepto||a.titulo),href:'#pagos',cal:bCal('Cobro '+mxn(num(x.monto))+' · '+nomCli(a),x.fecha,'',x.concepto||'')}))}
- for(const l of Object.values(S.libros))calCorp(l).filter(x=>!x.hecho).forEach(x=>it.push({f:x.fecha,h:'',t:x.concepto,s:l.empresa,href:'#'+l.id,ltab:'calendario',cal:bCal(x.concepto+' · '+l.empresa,x.fecha,'',x.nota)}));
+ for(const l of LS())calCorp(l).filter(x=>!x.hecho).forEach(x=>it.push({f:x.fecha,h:'',t:x.concepto,s:l.empresa,href:'#'+l.id,ltab:'calendario',cal:bCal(x.concepto+' · '+l.empresa,x.fecha,'',x.nota)}));
  const v=it.filter(x=>x.f&&dias(x.f)>=-30&&dias(x.f)<=90).sort((p,q)=>(p.f+(p.h||'')).localeCompare(q.f+(q.h||'')));
  return `<div class="head"><h1>Agenda</h1><p class="muted">Términos, audiencias, citas, cobros y obligaciones de tus empresas, del último mes a los próximos tres meses. Cada uno se agrega a tu Google Calendar con un clic.</p></div>
  ${v.length?v.map(x=>{const n=dias(x.f);return `<div class="term"><span class="dot ${semaforo(n)}"></span><span><a href="${x.href}" ${x.tab?`data-tab="${x.tab}"`:''} ${x.ltab?`data-ltab="${x.ltab}"`:''} style="color:inherit"><b>${esc(x.t)}</b></a> ${x.badge||''}<br><span class="muted">${esc(x.s)}</span></span>
   <span class="d" style="text-align:right">${esc(fCorta(x.f))}${x.h?' · '+esc(x.h):''}<small>${cuando(n)}</small><span class="row" style="justify-content:flex-end;margin-top:4px">${x.cal}</span></span></div>`}).join(''):'<p class="muted">Nada en tu agenda. Agrega citas y audiencias en el seguimiento de cada asunto.</p>'}${pie()}`}
 function vPagos(){const P=pagosTodos(),pen=P.filter(p=>!p.x.pagado),venc=pen.filter(p=>p.n<0),prox=pen.filter(p=>p.n>=0&&p.n<=30),pag=P.filter(p=>p.x.pagado).reverse().slice(0,10);
- const as=Object.values(S.asuntos).filter(a=>['seguimiento','concluido','contrato','aceptada'].includes(a.etapa)||a.horas?.length);
- const saldo=Object.values(S.asuntos).reduce((s,a)=>s+Math.max(0,num(a.seg?.total)-num(a.seg?.pagado)),0);
+ const as=AS().filter(a=>['seguimiento','concluido','contrato','aceptada'].includes(a.etapa)||a.horas?.length);
+ const saldo=AS().reduce((s,a)=>s+Math.max(0,num(a.seg?.total)-num(a.seg?.pagado)),0);
  const T=as.map(a=>({a,R:rentab(a)})).sort((p,q)=>q.R.util-p.R.util);
  return `<div class="head"><h1>Pagos</h1><p class="muted">Tu calendario de cobranza y lo que realmente te deja cada asunto.</p></div>
  <div class="money" style="margin:18px 0"><div><span class="muted">Vencido por cobrar</span><b style="color:${venc.length?'var(--red)':'inherit'}">${mxn(venc.reduce((s,p)=>s+num(p.x.monto),0))}</b></div><div><span class="muted">Próximos 30 días</span><b>${mxn(prox.reduce((s,p)=>s+num(p.x.monto),0))}</b></div><div><span class="muted">Saldo total de honorarios</span><b>${mxn(saldo)}</b></div></div>
@@ -645,11 +656,12 @@ function vCliente(c){
  const tot=as.reduce((s,a)=>s+num(a.seg?.total),0),pag=as.reduce((s,a)=>s+num(a.seg?.pagado),0);
  const r=c.reporte||{};
  return `<div class="head"><p class="muted" style="margin:0">Cliente ${c.demo?'<span class="badge demo">Ejemplo ficticio</span>':''}</p><h1>${esc(c.nombre)}</h1></div>
+ ${c.archivado?`<div class="notice"><p><b>Cliente archivado${c.archivadoEl?' el '+esc(fLarga(c.archivadoEl)):''}.</b> No aparece en tus listas, avisos, agenda ni pagos.</p><div class="row"><button class="btn sm pri" data-act="cl-rest" data-c="${c.id}">Restaurar</button><button class="btn sm warn" data-act="cl-del" data-c="${c.id}">Borrar para siempre</button></div></div>`:''}
  <div class="grid2" style="max-width:720px;margin-top:12px"><div class="field"><label for="cl-tel">WhatsApp del cliente</label><input type="tel" id="cl-tel" data-c="tel" value="${esc(c.tel||'')}" placeholder="33 1234 5678"></div><div class="field"><label for="cl-correo">Correo del cliente</label><input type="email" id="cl-correo" data-c="correo" value="${esc(c.correo||'')}" placeholder="cliente@correo.com"></div></div>
  <div class="money" style="margin:18px 0"><div><span class="muted">Honorarios pactados</span><b>${mxn(tot)}</b></div><div><span class="muted">Pagado</span><b>${mxn(pag)}</b></div><div><span class="muted">Saldo</span><b style="color:${tot-pag>0?'var(--red)':'inherit'}">${mxn(tot-pag)}</b></div></div>
  <div class="sec"><h2>Asuntos</h2>${as.map(a=>{const n=a.seg?.termino&&a.etapa==='seguimiento'?dias(a.seg.termino):null;return `<a class="term" href="#${a.id}"><span class="dot ${n!=null?semaforo(n):''}" style="${n==null?'background:var(--line)':''}"></span><span><b>${esc(a.titulo)}</b><br><span class="muted">${esc(a.materia||a.servicio)} · ${ELAB[a.etapa]}${a.seg?.expediente?' · Exp. '+esc(a.seg.expediente):''}</span></span><span class="d">${n!=null?fCorta(a.seg.termino)+'<small>'+cuando(n)+'</small>':''}</span></a>`}).join('')||'<p class="muted">Sin asuntos.</p>'}
   ${lb?`<a class="term" href="#${lb.id}"><span class="dot" style="background:var(--gold)"></span><span><b>Libro azul</b><br><span class="muted">Corporativo · actualizado ${esc(lb.act||'')}</span></span><span class="d">Abrir</span></a>`:''}
-  <div class="row" style="margin-top:12px"><button class="btn" data-act="otro" data-c="${c.id}">+ Otro asunto</button>${lb?'':`<button class="btn" data-act="mk-libro" data-c="${c.id}">+ Libro azul (empresa)</button>`}</div></div>
+  <div class="row" style="margin-top:12px"><button class="btn" data-act="otro" data-c="${c.id}">+ Otro asunto</button>${lb?'':`<button class="btn" data-act="mk-libro" data-c="${c.id}">+ Libro azul (empresa)</button>`}${c.archivado?'':`<button class="btn" data-act="cl-arch" data-c="${c.id}">Archivar cliente</button><button class="btn warn" data-act="cl-del" data-c="${c.id}">Borrar cliente</button>`}</div></div>
  <div class="sec card"><h2>Reporte quincenal</h2>${ultimoRep(c)?`<p style="margin:0 0 8px"><span class="dot ${dias(proximoRep(c))<=0?'r':'g'}" style="vertical-align:middle"></span> Último reporte: <b>${esc(fLarga(ultimoRep(c)))}</b> · Próximo: <b>${esc(fLarga(proximoRep(c)))}</b></p>`:''}<p class="muted">Junta en un solo documento todos los asuntos del cliente${lb?' y su parte corporativa':''}: qué se hizo en el periodo, en qué va cada uno, lo que sigue, los próximos términos y su estado de cuenta.</p>
   <div class="row" style="align-items:flex-end"><div class="field" style="margin:0"><label for="rp-d">Desde</label><input type="date" id="rp-d" value="${esc(r.desde||c.ultimoReporte||sumar(-15))}"></div><div class="field" style="margin:0"><label for="rp-h">Hasta</label><input type="date" id="rp-h" value="${esc(r.hasta||hoy())}"></div>
   <div class="field" style="margin:0;flex:1 1 220px"><label for="rp-i">Instrucción (opcional)</label><input type="text" id="rp-i" placeholder="Ej.: tono formal; pedir el pago pendiente" value="${esc(r.instr||'')}"></div>
@@ -778,6 +790,14 @@ document.addEventListener('click',async e=>{
   if(act==='pl-wa'){const c=S.clientes[ax.cliente]||{};enviarWhatsApp(c.tel,`Hola ${(c.nombre||'').split(' ')[0]}, le escribo para recordarle que el ${fLarga(x.fecha)} corresponde el pago de ${mxn(num(x.monto))}${x.concepto?' ('+x.concepto+')':''} de su asunto «${ax.titulo}». Quedo a sus órdenes para cualquier duda.${S.perfil.nombre?'\n'+S.perfil.nombre:''}`);log(ax,'Recordatorio de pago enviado por WhatsApp: '+mxn(num(x.monto))+'.');guardar(ax,false);return}
   ax.seg=ax.seg||{};x.pagado=!x.pagado;ax.seg.pagado=Math.max(0,num(ax.seg.pagado)+(x.pagado?1:-1)*num(x.monto));if(x.pagado)x.fechaPago=hoy();
   log(ax,(x.pagado?'Pago recibido: ':'Se deshizo el pago: ')+mxn(num(x.monto))+(x.concepto?' ('+x.concepto+')':'')+'.');guardar(ax);toast(x.pagado?'Pago registrado':'Pago marcado como pendiente');return}
+ if(act==='cl-arch'||act==='cl-rest'||act==='cl-del'){const c=S.clientes[b.dataset.c];if(!c)return;
+  const as=Object.values(S.asuntos).filter(a=>a.cliente===c.id),lb=Object.values(S.libros).filter(l=>l.cliente===c.id);
+  if(act==='cl-arch'){if(!await ask(`¿Archivar a ${c.nombre}? Se conservan sus ${as.length} asunto(s) y su información, pero deja de aparecer en tus listas, avisos, agenda y pagos. Puedes restaurarlo cuando quieras.`,'Archivar'))return;
+   c.archivado=true;c.archivadoEl=hoy();guardar(c,false);toast('Cliente archivado. Lo encuentras en «Archivados».');location.hash='archivados';pintar();return}
+  if(act==='cl-rest'){c.archivado=false;delete c.archivadoEl;guardar(c);toast('Cliente restaurado');return}
+  if(!await ask(`¿Borrar para siempre a ${c.nombre}? Se eliminan sus ${as.length} asunto(s), bitácoras, pagos${lb.length?', su libro azul y el acceso de su portal':''}. NO se puede deshacer. Si solo ya no trabajas con él, mejor archívalo.`,'Borrar para siempre'))return;
+  for(const l of lb){await sb.from('accesos').delete().eq('libro_id',l.id);S.accesos=S.accesos.filter(x=>x.libro_id!==l.id);await borrar(l)}
+  for(const a of as)await borrar(a);await borrar(c);toast('Cliente borrado');location.hash='inicio';pintar();return}
  if(act==='rep-ir'){const c=S.clientes[b.dataset.c];if(!c)return;location.hash=c.id;setTimeout(()=>{const x=$('[data-act=rep]');if(x)x.click()},400);return}
  if(act==='otro'){preCliente=b.dataset.c;if(location.hash==='#nueva')pintar();else location.hash='nueva';return}
  if(act==='mk-libro'){const c=S.clientes[b.dataset.c];const nl={tipo:'libro',id:uid('l'),cliente:c.id,empresa:c.nombre,rfc:'',historial:[],asambleas:[],contratos:[],socios:[],personalidad:'',demo:!!c.demo};tocarLibro(nl);ltab='historial';guardar(nl,false);location.hash=nl.id;return}

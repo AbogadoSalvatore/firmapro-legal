@@ -29,6 +29,7 @@ Cada asunto sigue este flujo: **Consulta → Propuesta → Enviada → Aceptada 
 12. **Agenda con Google Calendar.** Términos, audiencias, citas, cobros y obligaciones corporativas en un solo lugar; cada uno pasa a Google Calendar con un clic.
 13. **Pagos y rentabilidad.** Calendario de parcialidades por asunto, pagos vencidos en Inicio, recordatorio de pago por WhatsApp y rentabilidad real de cada asunto (horas, gastos, cobrado y ganancia por hora contra la tarifa objetivo).
 14. **Calendario corporativo.** En el libro azul: asamblea ordinaria anual (art. 181 LGSM), beneficiario controlador, vencimiento de contratos y de poderes o licencias. El cliente también lo ve en su portal.
+15. **Archivar o borrar clientes.** Archivar conserva al cliente con todos sus asuntos y libro azul, pero lo quita de listas, avisos, agenda y pagos; se restaura cuando se quiera. Borrar es definitivo y pide confirmación.
 
 ## Reglas de confianza
 
