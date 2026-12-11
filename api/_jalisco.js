@@ -22,7 +22,10 @@ const aplanar = xs => (Array.isArray(xs) ? xs : []).flatMap(x =>
   : (x && x.value != null ? [{ value: x.value, label: String(x.label || x.value) }] : []));
 
 const materias = async () => aplanar(((await pedir('/matters/get_all_matters')).data || {}).matters);
-const juzgados = async materia => aplanar(((await pedir('/courts_matters/courts_parties/' + encodeURIComponent(materia))).data || {}).options);
+// Materia -> partidos judiciales -> juzgados (igual que la página del Poder Judicial)
+const partidos = async materia => aplanar(((await pedir('/courts_matters/courts_parties/' + encodeURIComponent(materia))).data || {}).options);
+const juzgados = async (partido, materia) => aplanar(((await pedir('/courts/get_list/' + encodeURIComponent(partido) + '/' + encodeURIComponent(materia))).data || {}).courts)
+  .filter(x => x.value != null);
 
 // Lo publicado un día en un juzgado. fecha = 'AAAA-MM-DD'
 async function publicado(juzgado, materia, fecha) {
@@ -34,4 +37,4 @@ async function publicado(juzgado, materia, fecha) {
     .filter(Boolean).join(' · ')).join(' | ');
 }
 
-module.exports = { materias, juzgados, publicado };
+module.exports = { materias, partidos, juzgados, publicado };
