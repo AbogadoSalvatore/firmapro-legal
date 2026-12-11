@@ -72,6 +72,8 @@ textarea.doc{min-height:420px;font-family:Georgia,"Times New Roman",serif;font-s
 .fig.alert b{color:#ff9d8f}
 .sec{margin-top:26px}
 .sec>h2{font-size:22px;margin-bottom:12px}
+@media(max-width:620px){#main div.term{grid-template-columns:16px minmax(0,1fr)}#main div.term>:last-child{grid-column:2;text-align:left!important;justify-content:flex-start!important}}
+.tb{width:100%;border-collapse:collapse;font-size:15px}.tb th,.tb td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}.tb th{font-size:13px;color:var(--muted);font-weight:600}
 .term{display:grid;grid-template-columns:16px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 4px;border-bottom:1px solid var(--line);text-decoration:none;color:var(--ink)}
 .term:hover{background:var(--panel)}
 .dot{width:14px;height:14px;border-radius:50%;display:inline-block}
@@ -385,6 +387,25 @@ function textoDocs(a,medio){const c=S.clientes[a.cliente]||{};const docs=String(
 function copiar(t){navigator.clipboard.writeText(t).then(()=>toast('Copiado'),()=>toast('No se pudo copiar: selecciona el texto y cópialo'))}
 
 /* ================= pintar ================= */
+/* ---------- Google Calendar, agenda, pagos, rentabilidad, calendario corporativo ---------- */
+const gcal=(titulo,fecha,hora,detalles,lugar)=>{const E=encodeURIComponent,d=String(fecha).replace(/-/g,'');let dates;
+ if(hora){const [h,m]=hora.split(':').map(Number);const e=parseF(fecha);e.setHours(h+1,m);dates=d+'T'+pad(h)+pad(m)+'00/'+fmt(e).replace(/-/g,'')+'T'+pad(e.getHours())+pad(e.getMinutes())+'00'}
+ else{const e=parseF(fecha);e.setDate(e.getDate()+1);dates=d+'/'+fmt(e).replace(/-/g,'')}
+ return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+E(titulo)+'&dates='+dates+'&ctz=America/Mexico_City&details='+E(detalles||'')+'&location='+E(lugar||'')};
+const bCal=(titulo,fecha,hora,detalles,lugar)=>fecha?`<a class="btn sm" target="_blank" rel="noopener" href="${esc(gcal(titulo,fecha,hora,detalles,lugar))}">+ Google Calendar</a>`:'';
+const TIPOS_EV=['Audiencia','Cita con el cliente','Diligencia','Junta','Otro'];
+function rentab(a){const hrs=(a.horas||[]).reduce((s,x)=>s+num(x.horas),0),gas=(a.gastos||[]).reduce((s,x)=>s+num(x.monto),0),cob=num(a.seg?.pagado),pac=num(a.seg?.total||a.honorarios);
+ const util=cob-gas;return {hrs,gas,cob,pac,util,xh:hrs?util/hrs:0,meta:num(S.perfil.tarifa)}}
+function pagosTodos(){const r=[];for(const a of Object.values(S.asuntos))(a.plan||[]).forEach(x=>r.push({a,x,n:dias(x.fecha)}));return r.sort((p,q)=>String(p.x.fecha).localeCompare(String(q.x.fecha)))}
+function calCorp(l){const y=new Date().getFullYear(),done=l.cumplidos||{},it=[];
+ const ord=(l.asambleas||[]).filter(x=>/ordinaria/i.test(x.tipo||'')&&!/extra/i.test(x.tipo||''));
+ const hecha=ord.find(x=>String(x.fecha).startsWith(String(y)));
+ for(const yy of hecha||done['asam-'+y]?[y+1]:[y])it.push({k:'asam-'+yy,concepto:'Asamblea ordinaria anual '+yy,fecha:yy+'-04-30',nota:'Dentro de los cuatro meses siguientes al cierre del ejercicio (art. 181 LGSM). Aprobar estados financieros y nombramientos. Revisa estatutos [VERIFICAR].'});
+ if(hecha)it.push({k:'asam-'+y,concepto:'Asamblea ordinaria anual '+y,fecha:hecha.fecha,hecho:true,nota:'Registrada en Asambleas.'});
+ it.push({k:'bc-'+y,concepto:'Actualizar registro de beneficiario controlador',fecha:y+'-04-30',nota:'Mantener la información actualizada y a disposición del SAT (arts. 32-B Ter a 32-B Quinquies CFF). Conviene revisarlo junto con la asamblea anual [VERIFICAR].'});
+ (l.contratos||[]).filter(c=>c.fin).forEach((c,i)=>it.push({k:'ct-'+i+'-'+c.fin,concepto:'Vence contrato: '+(c.acto||'Contrato')+((x=>x?' con '+x:'')([c.comp1,c.comp2].find(z=>z&&z!==l.empresa))),fecha:c.fin,nota:'Decidir si se renueva, se renegocia o se da por terminado.'}));
+ (l.vencimientos||[]).forEach(v=>it.push({k:'vc-'+v.id,id:v.id,propio:true,concepto:v.concepto,fecha:v.fecha,nota:v.nota||''}));
+ return it.map(x=>({...x,hecho:x.hecho||!!done[x.k],n:dias(x.fecha)})).sort((p,q)=>(p.hecho-q.hecho)||String(p.fecha).localeCompare(String(q.fecha)))}
 const nomCli=a=>(S.clientes[a.cliente]||{}).nombre||'Cliente';
 const semaforo=(n,lim=7)=>n==null?'':n<=Math.min(3,lim)?'r':n<=lim?'a':'g';
 const cuando=n=>n<0?`Venció hace ${-n} día${n===-1?'':'s'}`:n===0?'Vence hoy':n===1?'Vence mañana':`En ${n} días`;
@@ -392,7 +413,7 @@ function pintarNav(){
  const n=$('#nav');
  if(!user){n.innerHTML='';return}
  n.innerHTML=rol==='cliente'?`<button data-act="salir">Cerrar sesión</button>`:
- `<button class="sb" data-act="side">Clientes</button><a href="#inicio" data-nav="inicio">Inicio</a><a href="#datos" data-nav="datos" class="hs">Mis datos</a><a href="#nueva" class="cta" data-nav="nueva">Nueva consulta</a><button data-act="salir" class="hs">Salir</button>`;
+ `<button class="sb" data-act="side">Clientes</button><a href="#inicio" data-nav="inicio">Inicio</a><a href="#agenda" data-nav="agenda">Agenda</a><a href="#pagos" data-nav="pagos">Pagos</a><a href="#datos" data-nav="datos" class="hs">Mis datos</a><a href="#nueva" class="cta" data-nav="nueva">Nueva consulta</a><button data-act="salir" class="hs">Salir</button>`;
  n.querySelectorAll('a').forEach(a=>a.classList.toggle('on',a.dataset.nav===ruta));
 }
 function pintarLado(){
@@ -422,6 +443,8 @@ function pintar(){
  pintarLado();pintarNav();
  if(ruta==='nueva')m.innerHTML=vNueva();
  else if(ruta==='datos')m.innerHTML=vDatos();
+ else if(ruta==='agenda')m.innerHTML=vAgenda();
+ else if(ruta==='pagos')m.innerHTML=vPagos();
  else if(S.asuntos[ruta])m.innerHTML=vAsunto(S.asuntos[ruta]);
  else if(S.libros[ruta])m.innerHTML=vLibro(S.libros[ruta],false);
  else if(S.clientes[ruta])m.innerHTML=vCliente(S.clientes[ruta]);
@@ -460,13 +483,14 @@ function vInicio(){
  const p=S.perfil.nombre?S.perfil.nombre.split(' ').slice(0,2).join(' '):'';
  return `<div class="hero"><div><h1>${t7.length?`${t7.length} término${t7.length>1?'s':''} esta semana${nv.length?`, ${nv.length} sin verificar`:''}.`:'Sin términos urgentes esta semana.'}</h1>
   <p>${p?esc(p)+', este':'Este'} es el estado de tu despacho al ${fLarga(hoy())}.</p>
-  <div class="row" style="margin-top:16px"><a class="btn gold" href="#nueva">Nueva consulta</a></div></div>
+  <div class="row" style="margin-top:16px"><a class="btn gold" href="#nueva">Nueva consulta</a><a class="btn" href="#agenda">Agenda</a><a class="btn" href="#pagos">Pagos</a></div></div>
   <div class="figs">
    <a class="fig" href="#terminos"><b>${seg.length}</b><span>Asuntos en seguimiento</span></a>
    <a class="fig ${t7.length?'alert':''}" href="#terminos"><b>${t7.length}</b><span>Términos en 7 días</span></a>
    <a class="fig ${nv.length?'alert':''}" href="#terminos"><b>${nv.length}</b><span>Términos sin verificar</span></a>
    <a class="fig" href="#porcerrar"><b>${pc.length}</b><span>Propuestas por cerrar</span></a>
   </div></div>
+  ${(()=>{const v=pagosTodos().filter(p=>!p.x.pagado&&p.n<0);return v.length?`<div class="notice red"><p><b>Tienes ${v.length} pago${v.length>1?'s':''} vencido${v.length>1?'s':''} por cobrar (${mxn(v.reduce((s,p)=>s+num(p.x.monto),0))}).</b></p><div class="row"><a class="btn sm pri" href="#pagos">Ver pagos</a></div></div>`:''})()}
   ${reportesPendientes().map(c=>`<div class="notice red"><p><b>Toca mandar el reporte quincenal a ${esc(c.nombre)}.</b> El último fue el ${esc(fLarga(ultimoRep(c)))}.</p><div class="row"><button class="btn sm pri" data-act="rep-ir" data-c="${c.id}">Preparar reporte</button></div></div>`).join('')}
   ${sc.map(a=>`<p class="notice red"><b>${esc(nomCli(a))}</b> aceptó la propuesta de «${esc(a.titulo)}» y aún no firma contrato. <a href="#${a.id}" data-tab="contrato">Preparar contrato</a></p>`).join('')}
   <div class="sec" id="terminos"><h2>Términos</h2>${conT.length?conT.map(({a,n})=>`<a class="term" href="#${a.id}" data-tab="seguimiento"><span class="dot ${semaforo(n)}"></span>
@@ -498,13 +522,13 @@ function vDatos(){
  const p=S.perfil;const f=(k,l,ph)=>`<div class="field"><label for="pf-${k}">${l}</label><input type="text" id="pf-${k}" data-pf="${k}" value="${esc(p[k]||'')}" placeholder="${ph}"></div>`;
  return `<div class="head"><h1>Mis datos</h1><p class="muted">Aparecen en tus propuestas y contratos. Se guardan al escribir.</p></div>
  <div class="card"><div class="grid2">${f('nombre','Nombre completo','Lic. Nombre Apellido')}${f('despacho','Despacho','Nombre del despacho (opcional)')}${f('cedula','Cédula profesional','Número de cédula')}${f('ciudad','Ciudad','Guadalajara, Jalisco')}</div>
- ${f('domicilio','Domicilio profesional','Calle, número, colonia, código postal')}${f('contacto','Teléfono y correo','Para firmar tus mensajes')}
+ ${f('domicilio','Domicilio profesional','Calle, número, colonia, código postal')}${f('contacto','Teléfono y correo','Para firmar tus mensajes')}${f('tarifa','Tu tarifa objetivo por hora (MXN)','Ej.: 1500. Sirve para medir la rentabilidad de cada asunto')}
  <div class="field"><label for="pf-correoCon">Los correos a clientes se envían con</label><select id="pf-correoCon" data-pf="correoCon"><option value="gmail">Gmail (en el navegador)</option><option value="app" ${p.correoCon==='app'?'selected':''}>Mi app de correo (Apple Mail, Outlook…)</option></select></div></div>${pie()}`;
 }
 function vAsunto(a){
  const i=ETAPAS.indexOf(a.etapa);
  const steps=ETAPAS.map((e,k)=>{let c='';if(a.etapa==='noacepto'){c=k<=2?'done':'';if(k===3)return '<span class="no">No aceptó</span>'}else c=k<i?'done':k===i?'cur':'';return `<span class="${c}">${ELAB[e]}</span>`}).join('');
- const T=[['ficha','Ficha'],['propuesta','Propuesta'],['contrato','Contrato'],['seguimiento','Seguimiento'],['borradores','Borradores']];
+ const T=[['ficha','Ficha'],['propuesta','Propuesta'],['contrato','Contrato'],['seguimiento','Seguimiento'],['borradores','Comunicación']];
  const body={ficha:tFicha,propuesta:tProp,contrato:tContrato,seguimiento:tSeg,borradores:tBorr}[tab](a);
  return `<div class="head"><p class="muted" style="margin:0"><a href="#${a.cliente}" style="color:inherit">${esc(nomCli(a))}</a> · ${esc(a.servicio)}${a.materia?' · '+esc(a.materia):''} ${a.demo?'<span class="badge demo">Ejemplo ficticio</span>':''}</p>
  <h1><input class="t" type="text" data-f="titulo" value="${esc(a.titulo)}" aria-label="Título del asunto"></h1></div>
@@ -543,6 +567,7 @@ function tSeg(a){
  <div class="card"><div class="grid2">${inp('termino','Término','date')}${inp('terminoDesc','Para qué')}</div>
   ${g.termino?`<p style="margin:0 0 10px"><span class="dot ${semaforo(n)}" style="vertical-align:middle"></span> <b>${cuando(n)}</b></p>`:''}
   ${g.computo?`<p class="muted" style="font-size:14px;white-space:pre-wrap;margin-top:0">Cómputo propuesto: ${esc(g.computo)}</p>`:''}
+  ${g.termino?`<div class="row" style="margin:0 0 10px">${bCal('Término: '+(g.terminoDesc||'')+' · '+a.titulo,g.termino,'','Expediente '+(g.expediente||'')+' · '+(g.autoridad||'')+' · Cliente: '+nomCli(a),g.autoridad||'')}</div>`:''}
   <label class="chk"><input type="checkbox" data-act="verif" ${g.verificado?'checked':''}> Verifiqué el término</label>
   <p class="muted" style="font-size:13.5px">Solo tú marcas esta casilla. La IA nunca la marca.</p>
   <div class="money" style="margin-top:12px"><div><span class="muted">Honorarios</span><b>${tot?mxn(tot):'—'}</b></div><div><span class="muted">Pagado</span><b>${mxn(pag)}</b></div><div><span class="muted">Saldo</span><b style="color:${tot-pag>0?'var(--red)':'inherit'}">${tot?mxn(tot-pag):'—'}</b></div></div>
@@ -557,16 +582,61 @@ function tSeg(a){
    <div class="notice"><h3>Término propuesto <span class="badge nv">Sin verificar</span></h3><p><b>${r.termino_propuesto?fLarga(r.termino_propuesto):'[FECHA]'}</b> · ${esc(r.plazo_acuerdo||'')}</p><p class="muted" style="font-size:14px">${esc(r.computo||'')}</p></div>
    <div><h3>Lo que sigue</h3><p>${esc(r.lo_que_sigue)}</p></div>
    <div><h3>Mensaje para el cliente</h3><p id="nt-msg">${esc(r.mensaje_cliente)}</p><div class="row" style="margin-top:6px"><button class="btn" data-act="copy" data-src="nt-msg">Copiar mensaje</button>${bMail('nt-msg','Actualización de su asunto: '+a.titulo)}</div></div>
-   ${r.escrito?`<div><h3>Borrador del escrito</h3><textarea class="doc" id="nt-esc" style="min-height:300px">${esc(r.escrito)}</textarea><div class="row"><button class="btn" data-act="copy" data-src="nt-esc">Copiar</button><button class="btn" data-act="word" data-src="nt-esc" data-n="Escrito">Descargar Word</button></div></div>`:''}
   </div>`:''}</div>
+${tAgendaAsunto(a)}
  <div class="sec card"><h2>Bitácora</h2><div class="row" style="flex-wrap:nowrap;margin-bottom:10px"><input type="text" id="nota" placeholder="Anotar algo en la bitácora"><button class="btn" data-act="nota">Anotar</button></div>
   <ul class="log">${(a.bitacora||[]).slice().reverse().map(b=>`<li><time>${esc(b.t)}</time><span>${esc(b.txt)}</span></li>`).join('')}</ul></div>
  <div class="row" style="margin-top:18px">${a.etapa==='seguimiento'?'<button class="btn" data-act="concluir">Concluir asunto</button>':'<button class="btn" data-act="reabrir">Reabrir seguimiento</button>'}</div>`}
-function tBorr(a){const b=a.borrador||{};const tipos=['Informe al cliente','Escrito de trámite','Mensaje de cobro','Correo al cliente'];
+function tAgendaAsunto(a){const g=a.seg||{},ev=(a.eventos||[]).slice().sort((p,q)=>(p.fecha+p.hora).localeCompare(q.fecha+q.hora)),pl=(a.plan||[]).slice().sort((p,q)=>p.fecha.localeCompare(q.fecha)),R=rentab(a);
+ return `<div class="sec card"><h2>Citas y audiencias</h2>
+  ${ev.length?ev.map(x=>{const n=dias(x.fecha);return `<div class="term"><span class="dot ${n<0?'':semaforo(n)}" style="${n<0?'background:var(--line)':''}"></span><span><b>${esc(x.tipo)}</b>${x.nota?' · '+esc(x.nota):''}<br><span class="muted">${esc(fLarga(x.fecha))}${x.hora?' · '+esc(x.hora)+' h':''}${x.lugar?' · '+esc(x.lugar):''}</span></span>
+   <span class="row">${bCal(x.tipo+' · '+a.titulo,x.fecha,x.hora,(x.nota?x.nota+'\n':'')+'Cliente: '+nomCli(a)+(g.expediente?'\nExpediente '+g.expediente:''),x.lugar)}<button class="btn sm warn" data-act="ev-x" data-id="${x.id}">Quitar</button></span></div>`}).join(''):'<p class="muted">Sin citas ni audiencias.</p>'}
+  <div class="grid2" style="margin-top:12px"><div class="field"><label for="ev-t">Qué es</label><select id="ev-t">${TIPOS_EV.map(t=>`<option>${t}</option>`).join('')}</select></div><div class="field"><label for="ev-n">Detalle (opcional)</label><input type="text" id="ev-n" placeholder="Ej.: audiencia preliminar"></div>
+  <div class="field"><label for="ev-f">Fecha</label><input type="date" id="ev-f"></div><div class="field"><label for="ev-h">Hora</label><input type="time" id="ev-h"></div></div>
+  <div class="field"><label for="ev-l">Lugar</label><input type="text" id="ev-l" placeholder="${esc(g.autoridad||'Juzgado o domicilio')}"></div>
+  <div class="row"><button class="btn pri" data-act="ev-add">Agregar a la agenda</button></div></div>
+ <div class="sec card"><h2>Calendario de pagos</h2><p class="muted">Las parcialidades que pactaste con el cliente. Al marcarlas pagadas se suman a lo pagado.</p>
+  ${pl.length?pl.map(x=>rowPago(a,x,false)).join(''):'<p class="muted">Sin pagos programados.</p>'}
+  <div class="grid2" style="margin-top:12px"><div class="field"><label for="pl-f">Fecha de pago</label><input type="date" id="pl-f"></div><div class="field"><label for="pl-m">Monto</label><input type="number" id="pl-m" placeholder="15000"></div></div>
+  <div class="field"><label for="pl-c">Concepto</label><input type="text" id="pl-c" placeholder="Ej.: segunda parcialidad de honorarios"></div>
+  <div class="row"><button class="btn pri" data-act="pl-add">Programar pago</button></div></div>
+ <div class="sec card"><h2>Rentabilidad del asunto</h2>
+  <div class="money"><div><span class="muted">Horas trabajadas</span><b>${R.hrs.toLocaleString('es-MX')}</b></div><div><span class="muted">Gastos</span><b>${mxn(R.gas)}</b></div><div><span class="muted">Cobrado</span><b>${mxn(R.cob)}</b></div><div><span class="muted">Ganancia</span><b style="color:${R.util<0?'var(--red)':'inherit'}">${mxn(R.util)}</b></div></div>
+  <p style="margin:12px 0">${R.hrs?`Cada hora te está dejando <b>${mxn(R.xh)}</b>${R.meta?` · tu meta es ${mxn(R.meta)} <span class="badge ${R.xh>=R.meta?'ok':'nv'}">${R.xh>=R.meta?'Arriba de tu meta':'Abajo de tu meta'}</span>`:' · pon tu tarifa objetivo en <a href="#datos">Mis datos</a>'}`:'<span class="muted">Registra tus horas para saber cuánto te deja cada hora de este asunto.</span>'}</p>
+  <div class="grid2"><div><h3 style="font-size:16px">Horas</h3>${(a.horas||[]).map((x,i)=>`<div class="row" style="justify-content:space-between;border-bottom:1px solid var(--line);padding:6px 0"><span>${esc(fCorta(x.fecha))} · <b>${esc(String(x.horas))} h</b> ${esc(x.nota||'')}</span><button class="btn sm" data-act="hr-x" data-i="${i}">Quitar</button></div>`).join('')}
+   <div class="row" style="margin-top:8px;flex-wrap:nowrap"><input type="number" id="hr-h" placeholder="Horas" step="0.25" style="max-width:100px"><input type="text" id="hr-n" placeholder="Qué hiciste"><button class="btn" data-act="hr-add">Agregar</button></div></div>
+  <div><h3 style="font-size:16px">Gastos</h3>${(a.gastos||[]).map((x,i)=>`<div class="row" style="justify-content:space-between;border-bottom:1px solid var(--line);padding:6px 0"><span>${esc(x.concepto||'Gasto')} · <b>${mxn(num(x.monto))}</b></span><button class="btn sm" data-act="gs-x" data-i="${i}">Quitar</button></div>`).join('')}
+   <div class="row" style="margin-top:8px;flex-wrap:nowrap"><input type="text" id="gs-c" placeholder="Concepto (copias, peritos, traslados)"><input type="number" id="gs-m" placeholder="Monto" style="max-width:120px"><button class="btn" data-act="gs-add">Agregar</button></div></div></div></div>`}
+function rowPago(a,x,conAsunto){const n=dias(x.fecha),c=S.clientes[a.cliente]||{};
+ return `<div class="term"><span class="dot ${x.pagado?'g':n<0?'r':semaforo(n,15)}"></span><span><b>${mxn(num(x.monto))}</b> · ${esc(x.concepto||'Pago')} ${x.pagado?'<span class="badge ok">Pagado</span>':n<0?'<span class="badge nv">Vencido</span>':''}<br><span class="muted">${conAsunto?`<a href="#${a.id}" data-tab="seguimiento" style="color:inherit">${esc(nomCli(a))} · ${esc(a.titulo)}</a> · `:''}${esc(fLarga(x.fecha))}${x.pagado?'':' · '+cuando(n).replace('Vence','Se paga')}</span></span>
+  <span class="row">${x.pagado?`<button class="btn sm" data-act="pl-pag" data-a="${a.id}" data-id="${x.id}">Deshacer</button>`:`<button class="btn sm pri" data-act="pl-pag" data-a="${a.id}" data-id="${x.id}">Marcar pagado</button><button class="btn sm gold" data-act="pl-wa" data-a="${a.id}" data-id="${x.id}">Recordar por WhatsApp</button>${bCal('Cobro '+mxn(num(x.monto))+' · '+(c.nombre||''),x.fecha,'',(x.concepto||'')+' · '+a.titulo)}`}${conAsunto?'':`<button class="btn sm warn" data-act="pl-x" data-id="${x.id}">Quitar</button>`}</span></div>`}
+function vAgenda(){const it=[];
+ for(const a of Object.values(S.asuntos)){const g=a.seg||{};
+  if(a.etapa==='seguimiento'&&g.termino)it.push({f:g.termino,h:'',t:'Término: '+(g.terminoDesc||''),s:nomCli(a)+' · '+a.titulo,href:'#'+a.id,tab:'seguimiento',badge:g.verificado?'<span class="badge ok">Verificado</span>':'<span class="badge nv">Sin verificar</span>',cal:bCal('Término: '+(g.terminoDesc||'')+' · '+a.titulo,g.termino,'','Cliente: '+nomCli(a),g.autoridad)});
+  (a.eventos||[]).forEach(x=>it.push({f:x.fecha,h:x.hora,t:x.tipo+(x.nota?' · '+x.nota:''),s:nomCli(a)+' · '+a.titulo+(x.lugar?' · '+x.lugar:''),href:'#'+a.id,tab:'seguimiento',cal:bCal(x.tipo+' · '+a.titulo,x.fecha,x.hora,'Cliente: '+nomCli(a),x.lugar)}));
+  (a.plan||[]).filter(x=>!x.pagado).forEach(x=>it.push({f:x.fecha,h:'',t:'Cobro '+mxn(num(x.monto)),s:nomCli(a)+' · '+(x.concepto||a.titulo),href:'#pagos',cal:bCal('Cobro '+mxn(num(x.monto))+' · '+nomCli(a),x.fecha,'',x.concepto||'')}))}
+ for(const l of Object.values(S.libros))calCorp(l).filter(x=>!x.hecho).forEach(x=>it.push({f:x.fecha,h:'',t:x.concepto,s:l.empresa,href:'#'+l.id,ltab:'calendario',cal:bCal(x.concepto+' · '+l.empresa,x.fecha,'',x.nota)}));
+ const v=it.filter(x=>x.f&&dias(x.f)>=-30&&dias(x.f)<=90).sort((p,q)=>(p.f+(p.h||'')).localeCompare(q.f+(q.h||'')));
+ return `<div class="head"><h1>Agenda</h1><p class="muted">Términos, audiencias, citas, cobros y obligaciones de tus empresas, del último mes a los próximos tres meses. Cada uno se agrega a tu Google Calendar con un clic.</p></div>
+ ${v.length?v.map(x=>{const n=dias(x.f);return `<div class="term"><span class="dot ${semaforo(n)}"></span><span><a href="${x.href}" ${x.tab?`data-tab="${x.tab}"`:''} ${x.ltab?`data-ltab="${x.ltab}"`:''} style="color:inherit"><b>${esc(x.t)}</b></a> ${x.badge||''}<br><span class="muted">${esc(x.s)}</span></span>
+  <span class="d" style="text-align:right">${esc(fCorta(x.f))}${x.h?' · '+esc(x.h):''}<small>${cuando(n)}</small><span class="row" style="justify-content:flex-end;margin-top:4px">${x.cal}</span></span></div>`}).join(''):'<p class="muted">Nada en tu agenda. Agrega citas y audiencias en el seguimiento de cada asunto.</p>'}${pie()}`}
+function vPagos(){const P=pagosTodos(),pen=P.filter(p=>!p.x.pagado),venc=pen.filter(p=>p.n<0),prox=pen.filter(p=>p.n>=0&&p.n<=30),pag=P.filter(p=>p.x.pagado).reverse().slice(0,10);
+ const as=Object.values(S.asuntos).filter(a=>['seguimiento','concluido','contrato','aceptada'].includes(a.etapa)||a.horas?.length);
+ const saldo=Object.values(S.asuntos).reduce((s,a)=>s+Math.max(0,num(a.seg?.total)-num(a.seg?.pagado)),0);
+ const T=as.map(a=>({a,R:rentab(a)})).sort((p,q)=>q.R.util-p.R.util);
+ return `<div class="head"><h1>Pagos</h1><p class="muted">Tu calendario de cobranza y lo que realmente te deja cada asunto.</p></div>
+ <div class="money" style="margin:18px 0"><div><span class="muted">Vencido por cobrar</span><b style="color:${venc.length?'var(--red)':'inherit'}">${mxn(venc.reduce((s,p)=>s+num(p.x.monto),0))}</b></div><div><span class="muted">Próximos 30 días</span><b>${mxn(prox.reduce((s,p)=>s+num(p.x.monto),0))}</b></div><div><span class="muted">Saldo total de honorarios</span><b>${mxn(saldo)}</b></div></div>
+ <div class="sec"><h2>Vencidos</h2>${venc.length?venc.map(p=>rowPago(p.a,p.x,true)).join(''):'<p class="muted">Ningún pago vencido.</p>'}</div>
+ <div class="sec"><h2>Próximos pagos</h2>${pen.filter(p=>p.n>=0).length?pen.filter(p=>p.n>=0).map(p=>rowPago(p.a,p.x,true)).join(''):'<p class="muted">No hay pagos programados. Prográmalos en el seguimiento de cada asunto.</p>'}</div>
+ ${pag.length?`<div class="sec"><h2>Pagados</h2>${pag.map(p=>rowPago(p.a,p.x,true)).join('')}</div>`:''}
+ <div class="sec card"><h2>Rentabilidad por asunto</h2>${S.perfil.tarifa?`<p class="muted">Tu tarifa objetivo: <b>${mxn(num(S.perfil.tarifa))}</b> por hora.</p>`:'<p class="muted">Pon tu tarifa objetivo por hora en <a href="#datos">Mis datos</a> para comparar.</p>'}
+  <div style="overflow-x:auto"><table class="tb"><thead><tr><th>Asunto</th><th>Horas</th><th>Gastos</th><th>Cobrado</th><th>Ganancia</th><th>Por hora</th></tr></thead><tbody>
+  ${T.map(({a,R})=>`<tr><td><a href="#${a.id}" data-tab="seguimiento">${esc(a.titulo)}</a><br><span class="muted">${esc(nomCli(a))}</span></td><td>${R.hrs||'—'}</td><td>${mxn(R.gas)}</td><td>${mxn(R.cob)}</td><td style="color:${R.util<0?'var(--red)':'inherit'}">${mxn(R.util)}</td><td>${R.hrs?mxn(R.xh)+(R.meta?` <span class="badge ${R.xh>=R.meta?'ok':'nv'}">${R.xh>=R.meta?'Arriba':'Abajo'}</span>`:''):'—'}</td></tr>`).join('')}</tbody></table></div></div>${pie()}`}
+function tBorr(a){const b=a.borrador||{};const tipos=['Informe al cliente','Mensaje de cobro','Correo al cliente'];
  return `<div class="card"><div class="grid2"><div class="field"><label for="br-t">Qué necesitas</label><select id="br-t">${tipos.map(t=>`<option ${b.tipo===t?'selected':''}>${t}</option>`).join('')}</select></div>
  <div class="field"><label for="br-i">Instrucción (opcional)</label><input type="text" id="br-i" placeholder="Ej.: pedir copia de la credencial; tono formal" value="${esc(b.instr||'')}"></div></div>
  <div class="row"><button class="btn pri" data-act="borr">Generar borrador</button><span class="prog"></span></div></div>
- ${b.txt?`<div class="sec">${ta('borrador.txt',b.txt,b.tipo||'Borrador','','doc')}<div class="row">${b.tipo==='Escrito de trámite'?'':bMail('f-borrador.txt',(b.tipo==='Mensaje de cobro'?'Estado de cuenta: ':'Su asunto: ')+a.titulo)}<button class="btn" data-act="copy" data-src="f-borrador.txt">Copiar</button><button class="btn" data-act="word" data-src="f-borrador.txt" data-n="${esc(b.tipo||'Borrador')}">Descargar Word</button><button class="btn" data-act="borr-log">Anotar en la bitácora</button></div></div>`:''}`}
+ ${b.txt?`<div class="sec">${ta('borrador.txt',b.txt,b.tipo||'Borrador','','doc')}<div class="row">${bMail('f-borrador.txt',(b.tipo==='Mensaje de cobro'?'Estado de cuenta: ':'Su asunto: ')+a.titulo)}<button class="btn" data-act="copy" data-src="f-borrador.txt">Copiar</button><button class="btn" data-act="word" data-src="f-borrador.txt" data-n="${esc(b.tipo||'Borrador')}">Descargar Word</button><button class="btn" data-act="borr-log">Anotar en la bitácora</button></div></div>`:''}`}
 
 /* ---------- cliente: todos sus asuntos y reporte quincenal ---------- */
 function vCliente(c){
@@ -614,13 +684,18 @@ Reglas: usa solo los datos dados. Si un asunto no tuvo movimientos en el periodo
 
 /* ---------- libro azul ---------- */
 function vLibro(l,ro){
- const T=[...Object.entries(LB).map(([k,v])=>[k,v.t]),['personalidad','Personalidad actualizada'],['reportes','Reportes']];if(!ro)T.push(['acceso','Acceso del cliente']);
+ const T=[...Object.entries(LB).map(([k,v])=>[k,v.t]),['personalidad','Personalidad actualizada'],['calendario','Calendario corporativo'],['reportes','Reportes']];if(!ro)T.push(['acceso','Acceso del cliente']);
  if(!T.some(t=>t[0]===ltab))ltab='historial';
  let body='';
  if(ltab==='personalidad')body=ro?`<div class="card"><p style="white-space:pre-wrap;font-family:Georgia,serif;margin:0">${esc(l.personalidad||'Tu abogado aún no captura la personalidad actualizada.')}</p></div>
    <div class="row" style="margin-top:12px"><button class="btn" data-act="lb-copy">Copiar</button><button class="btn pri" data-act="lb-word">Descargar Word</button></div>`:
   `<div class="field"><label for="lb-pers">Personalidad actualizada: legal existencia, órgano de administración y apoderados</label><textarea class="doc" id="lb-pers" data-l="personalidad">${esc(l.personalidad||'')}</textarea></div>
    <div class="row"><button class="btn pri" data-act="lb-pers">Redactar con IA desde el historial</button><button class="btn" data-act="lb-copy">Copiar</button><button class="btn" data-act="lb-word">Descargar Word</button><span class="prog"></span></div>`;
+ else if(ltab==='calendario'){const it=calCorp(l);
+  body=`<p class="muted">${ro?'Las obligaciones corporativas de tu empresa y sus fechas. Agrégalas a tu Google Calendar.':'Obligaciones corporativas de la empresa. Se calculan solas con sus asambleas y contratos; tú agregas las demás (poderes, licencias, permisos). Tu cliente también lo ve en su portal.'}</p>
+  ${it.map(x=>`<div class="term"><span class="dot ${x.hecho?'g':x.n<0?'r':semaforo(x.n,30)}"></span><span><b>${esc(x.concepto)}</b> ${x.hecho?'<span class="badge ok">Cumplido</span>':x.n<0?'<span class="badge nv">Vencido</span>':''}<br><span class="muted">${esc(fLarga(x.fecha))}${x.hecho?'':' · '+cuando(x.n)}${x.nota?' · '+esc(x.nota):''}</span></span>
+   <span class="row" style="justify-content:flex-end">${x.hecho?'':bCal(x.concepto+' · '+l.empresa,x.fecha,'',x.nota)}${ro?'':`${x.k.startsWith('asam-')&&x.hecho&&!(l.cumplidos||{})[x.k]?'':`<button class="btn sm" data-act="cc-ok" data-k="${x.k}">${x.hecho?'Deshacer':'Marcar cumplido'}</button>`}${x.propio?`<button class="btn sm warn" data-act="vc-x" data-id="${x.id}">Quitar</button>`:''}`}</span></div>`).join('')}
+  ${ro?'':`<div class="card" style="margin-top:16px"><h3 style="font-size:17px">Agregar vencimiento</h3><div class="grid2"><div class="field"><label for="vc-c">Qué vence</label><input type="text" id="vc-c" placeholder="Ej.: poder general de Laura Campos; licencia municipal"></div><div class="field"><label for="vc-f">Fecha</label><input type="date" id="vc-f"></div></div><div class="row"><button class="btn pri" data-act="vc-add">Agregar</button></div></div>`}`}
  else if(ltab==='reportes'){const rs=l.reportes||[];
   body=`<p class="muted">${ro?'Los reportes que te ha enviado tu abogado sobre tus asuntos.':'Aquí queda una copia de cada reporte quincenal que envías a este cliente. Él también la ve en su portal.'}</p>
   ${rs.length?rs.map((x,i)=>`<details class="rw" ${i===0?'open':''}><summary><b>Reporte del ${esc(fLarga(x.desde))} al ${esc(fLarga(x.hasta))}</b> <span class="muted">· enviado el ${esc(fLarga(x.fecha))}</span></summary><div><p style="white-space:pre-wrap;font-family:Georgia,serif">${esc(x.txt)}</p>
@@ -699,6 +774,10 @@ document.addEventListener('click',async e=>{
  if(act==='salir'){await sb.auth.signOut();location.hash='';location.reload();return}
  if(act==='mic'){if(!rec)return;if(b.classList.contains('live')){rec.stop();return}micTarget=b.dataset.t;try{rec.start()}catch(err){}return}
  if(act==='side'){document.body.classList.toggle('side');return}
+ if(act==='pl-pag'||act==='pl-wa'){const ax=S.asuntos[b.dataset.a];const x=ax&&(ax.plan||[]).find(y=>y.id===b.dataset.id);if(!x)return;
+  if(act==='pl-wa'){const c=S.clientes[ax.cliente]||{};enviarWhatsApp(c.tel,`Hola ${(c.nombre||'').split(' ')[0]}, le escribo para recordarle que el ${fLarga(x.fecha)} corresponde el pago de ${mxn(num(x.monto))}${x.concepto?' ('+x.concepto+')':''} de su asunto «${ax.titulo}». Quedo a sus órdenes para cualquier duda.${S.perfil.nombre?'\n'+S.perfil.nombre:''}`);log(ax,'Recordatorio de pago enviado por WhatsApp: '+mxn(num(x.monto))+'.');guardar(ax,false);return}
+  ax.seg=ax.seg||{};x.pagado=!x.pagado;ax.seg.pagado=Math.max(0,num(ax.seg.pagado)+(x.pagado?1:-1)*num(x.monto));if(x.pagado)x.fechaPago=hoy();
+  log(ax,(x.pagado?'Pago recibido: ':'Se deshizo el pago: ')+mxn(num(x.monto))+(x.concepto?' ('+x.concepto+')':'')+'.');guardar(ax);toast(x.pagado?'Pago registrado':'Pago marcado como pendiente');return}
  if(act==='rep-ir'){const c=S.clientes[b.dataset.c];if(!c)return;location.hash=c.id;setTimeout(()=>{const x=$('[data-act=rep]');if(x)x.click()},400);return}
  if(act==='otro'){preCliente=b.dataset.c;if(location.hash==='#nueva')pintar();else location.hash='nueva';return}
  if(act==='mk-libro'){const c=S.clientes[b.dataset.c];const nl={tipo:'libro',id:uid('l'),cliente:c.id,empresa:c.nombre,rfc:'',historial:[],asambleas:[],contratos:[],socios:[],personalidad:'',demo:!!c.demo};tocarLibro(nl);ltab='historial';guardar(nl,false);location.hash=nl.id;return}
@@ -722,6 +801,9 @@ document.addEventListener('click',async e=>{
  if(act==='gen')return conBoton(b,generarFicha);
  /* libro azul */
  if(l){
+  if(act==='cc-ok'){l.cumplidos=l.cumplidos||{};if(l.cumplidos[b.dataset.k])delete l.cumplidos[b.dataset.k];else l.cumplidos[b.dataset.k]=hoy();tocarLibro(l);guardar(l);return}
+  if(act==='vc-add'){const c=$('#vc-c').value.trim(),f=$('#vc-f').value;if(!c||!f)return toast('Escribe qué vence y la fecha');(l.vencimientos=l.vencimientos||[]).push({id:uid('v'),concepto:c,fecha:f});tocarLibro(l);guardar(l);return}
+  if(act==='vc-x'){l.vencimientos=(l.vencimientos||[]).filter(v=>v.id!==b.dataset.id);tocarLibro(l);guardar(l);return}
   if(act==='lb-add'){(l[ltab]=l[ltab]||[]).push({});abierto=ltab+(l[ltab].length-1);tocarLibro(l);guardar(l);return}
   if(act==='lb-x'){if(!await ask('¿Quitar este renglón del libro azul?','Quitar'))return;l[ltab].splice(Number(b.dataset.i),1);abierto='';tocarLibro(l);guardar(l);return}
   if(act==='lb-ok'){l[ltab][Number(b.dataset.i)].revisar=false;tocarLibro(l);guardar(l);return}
@@ -741,6 +823,14 @@ document.addEventListener('click',async e=>{
  }
  if(!a)return;
  if(act==='wa'){copiar(textoDocs(a,'por aquí'));return}
+ if(act==='ev-add'){const f=$('#ev-f').value;if(!f)return toast('Pon la fecha');const x={id:uid('e'),tipo:$('#ev-t').value,nota:$('#ev-n').value.trim(),fecha:f,hora:$('#ev-h').value,lugar:$('#ev-l').value.trim()};(a.eventos=a.eventos||[]).push(x);log(a,`${x.tipo} agendada: ${fLarga(f)}${x.hora?' '+x.hora+' h':''}.`);guardar(a);toast('Agregado. Dale «+ Google Calendar» para pasarlo a tu calendario.');return}
+ if(act==='ev-x'){a.eventos=(a.eventos||[]).filter(x=>x.id!==b.dataset.id);guardar(a);return}
+ if(act==='pl-add'){const f=$('#pl-f').value,m=num($('#pl-m').value);if(!f||!m)return toast('Pon la fecha y el monto');(a.plan=a.plan||[]).push({id:uid('p'),fecha:f,monto:m,concepto:$('#pl-c').value.trim(),pagado:false});log(a,`Pago programado: ${mxn(m)} el ${fLarga(f)}.`);guardar(a);return}
+ if(act==='pl-x'){a.plan=(a.plan||[]).filter(x=>x.id!==b.dataset.id);guardar(a);return}
+ if(act==='hr-add'){const h=num($('#hr-h').value);if(!h)return toast('Escribe las horas');(a.horas=a.horas||[]).push({fecha:hoy(),horas:h,nota:$('#hr-n').value.trim()});guardar(a);return}
+ if(act==='hr-x'){a.horas.splice(Number(b.dataset.i),1);guardar(a);return}
+ if(act==='gs-add'){const m=num($('#gs-m').value);if(!m)return toast('Escribe el monto');(a.gastos=a.gastos||[]).push({fecha:hoy(),concepto:$('#gs-c').value.trim(),monto:m});guardar(a);return}
+ if(act==='gs-x'){a.gastos.splice(Number(b.dataset.i),1);guardar(a);return}
  if(act==='etapa'){const ne=b.dataset.e;
   if(ne==='noacepto'&&!await ask('¿Marcar que el cliente no aceptó? El asunto queda registrado y puedes reabrirlo después.','Marcar no aceptó'))return;
   a.etapa=ne;log(a,{enviada:'Propuesta marcada como enviada.',aceptada:'El cliente aceptó la propuesta.',noacepto:'El cliente no aceptó la propuesta.'}[ne]);
@@ -812,8 +902,7 @@ ${txt?`Texto del acuerdo${archivos.length?' (complemento)':''}:
 Analiza el acuerdo. Responde SOLO con JSON válido, sin texto adicional:
 {"texto_acuerdo":"transcripción fiel del acuerdo tal como aparece","acordado":"qué se acordó, en dos o tres frases","me_toca":"qué le toca hacer al abogado","plazo_acuerdo":"el plazo que da el acuerdo, tal como lo dice, o 'Sin plazo expreso'",
 "termino_propuesto":"fecha límite propuesta en formato AAAA-MM-DD, o cadena vacía si no hay plazo","computo":"explica el cómputo: cuándo surte efectos la notificación, desde qué día corre, días hábiles contados, sábados, domingos e inhábiles excluidos; termina con [VERIFICAR]",
-"descripcion":"para qué es el término, en máximo 6 palabras","lo_que_sigue":"lo que sigue en el procedimiento","mensaje_cliente":"mensaje breve y claro para WhatsApp al cliente, sin tecnicismos, firmado por el abogado",
-"es_tramite":true,"escrito":"si es de trámite, el borrador completo del escrito en formato forense mexicano, en texto plano, con encabezado de expediente, rubro, proemio, petición y firma; si no, cadena vacía"}`,{json:true,archivos});
+"descripcion":"para qué es el término, en máximo 6 palabras","lo_que_sigue":"lo que sigue en el procedimiento","mensaje_cliente":"mensaje breve y claro para WhatsApp al cliente, sin tecnicismos, firmado por el abogado"}`,{json:true,archivos});
  a.notif=r;a.seg=a.seg||{};
  a.seg.ultimo='Notificación del '+f+': '+r.acordado;a.seg.sigue=r.me_toca;
  if(r.termino_propuesto&&/^\d{4}-\d{2}-\d{2}$/.test(r.termino_propuesto)){a.seg.termino=r.termino_propuesto;a.seg.terminoDesc=r.descripcion||'Término';a.seg.computo=r.computo;a.seg.verificado=false}
@@ -822,7 +911,7 @@ Analiza el acuerdo. Responde SOLO con JSON válido, sin texto adicional:
 }
 async function generarBorrador(a){
  const tipo=$('#br-t').value,instr=$('#br-i').value.trim();
- const guia={'Informe al cliente':'Informe claro al cliente sobre el estado de su asunto: qué se ha hecho, en qué va, qué sigue y qué necesitamos de él. Sin tecnicismos.','Escrito de trámite':'Escrito de trámite en formato forense mexicano: encabezado con expediente y autoridad, rubro, proemio con la personalidad, petición en puntos petitorios y firma.','Mensaje de cobro':'Mensaje breve, cordial y firme para WhatsApp recordando el saldo pendiente y la forma de pago.','Correo al cliente':'Correo electrónico con asunto, saludo, cuerpo y firma.'}[tipo];
+ const guia={'Informe al cliente':'Informe claro al cliente sobre el estado de su asunto: qué se ha hecho, en qué va, qué sigue y qué necesitamos de él. Sin tecnicismos.','Mensaje de cobro':'Mensaje breve, cordial y firme para WhatsApp recordando el saldo pendiente y la forma de pago.','Correo al cliente':'Correo electrónico con asunto, saludo, cuerpo y firma.'}[tipo];
  const t=await ia(`${datosAbogado()}
 ${datosAsunto(a)}
 Redacta: ${tipo}. ${guia}
@@ -876,7 +965,7 @@ const EJ_ACUERDO=`Guadalajara, Jalisco, a nueve de diciembre de dos mil veintis�
 Agréguese a sus autos el escrito presentado por JORGE LUIS PÉREZ RAMOS, parte demandada, por medio del cual da contestación a la demanda entablada en su contra y opone las excepciones que estima procedentes. Se le tiene contestando en tiempo. Con el escrito de contestación y las excepciones opuestas, córrase traslado a la parte actora para que, dentro del término de tres días, manifieste lo que a su derecho convenga. Se tiene a la parte demandada señalando domicilio para recibir notificaciones. Notifíquese.`;
 function cargarDemo(){
  const mk=(n,x={})=>{const id=uid('c');guardar({tipo:'cliente',id,nombre:n,demo:true,creado:ahora(),...x},false);return id};
- const c1=mk('María Fernanda Ruiz Ortega',{ultimoReporte:sumar(-16)}),c2=mk('Comercializadora del Bajío, S.A. de C.V.'),c3=mk('Roberto Salinas Vega');
+ const c1=mk('María Fernanda Ruiz Ortega',{ultimoReporte:sumar(-16),tel:'3312345678'}),c2=mk('Comercializadora del Bajío, S.A. de C.V.'),c3=mk('Roberto Salinas Vega');
  const base=(cl,t,serv,mat,et,hon,f,extra={})=>{const a={tipo:'asunto',id:uid('a'),cliente:cl,titulo:t,servicio:serv,materia:mat,etapa:et,honorarios:hon,creado:ahora(),demo:true,platica:'(Ejemplo ficticio)',ficha:f,seg:{total:hon},bitacora:[{t:ahora(),txt:'Ejemplo ficticio cargado.'}],...extra};
   a.propuestaTxt=armarPropuesta(a,{etapas:extra.etapas||[{nombre:'Estudio y estrategia',detalle:'Revisión de documentos y definición de la vía.'},{nombre:'Primera instancia',detalle:'Demanda, audiencias, pruebas y alegatos hasta sentencia.'}],forma_pago:'50% a la firma del contrato y 50% al dictarse sentencia de primera instancia.',vigencia:'15 días naturales'});delete a.etapas;guardar(a,false);return a};
  base(c1,'Juicio de arrendamiento: local en Tlaquepaque','Juicio','Civil','seguimiento','60000',
@@ -888,7 +977,14 @@ function cargarDemo(){
  base(c3,'Contrato de compraventa de inmueble','Contrato','Civil','enviada','',{hechos:'1. El cliente va a comprar una casa en Guadalajara.\n2. Quiere un contrato privado antes de escriturar.',pretension:'Contrato de promesa de compraventa que lo proteja.',via:'No aplica: elaboración de contrato.',contraparte:'Vendedor [NOMBRE]',urgencias:'Fecha de firma propuesta por el vendedor [VERIFICAR]',documentos:'Escritura del inmueble\nCertificado de libertad de gravamen\nIdentificaciones'},
   {etapas:[{nombre:'Revisión documental',detalle:'Escritura, gravámenes y predial.'},{nombre:'Redacción del contrato',detalle:'Promesa de compraventa con dos rondas de cambios.'},{nombre:'Firma',detalle:'Asistencia a la firma.'}]});
  base(c1,'Asesoría en sucesión de su padre','Asesoría','Familiar','aceptada','25000',{hechos:'1. Falleció el padre de la clienta en 2026.\n2. Dejó una casa y una cuenta bancaria.',pretension:'Saber cómo heredar y hacer el trámite.',via:'Sucesión intestamentaria, judicial o notarial [VERIFICAR]',contraparte:'No hay; hermanos como coherederos.',urgencias:'Ninguna identificada [VERIFICAR]',documentos:'Acta de defunción\nActas de nacimiento\nEscritura de la casa'});
- const lb={tipo:'libro',id:uid('l'),cliente:c2,demo:true,empresa:'Comercializadora del Bajío, S.A. de C.V.',rfc:'CBA-180315-XX0',
+ for(const a of Object.values(S.asuntos).filter(x=>x.demo&&x.etapa==='seguimiento')){
+  const arr=/arrendamiento/i.test(a.titulo);
+  a.eventos=[{id:uid('e'),tipo:'Audiencia',nota:arr?'Audiencia preliminar':'Diligencia de requerimiento de pago',fecha:sumar(arr?6:9),hora:arr?'10:00':'09:30',lugar:a.seg.autoridad}].concat(arr?[{id:uid('e'),tipo:'Cita con el cliente',nota:'Preparar la audiencia',fecha:sumar(4),hora:'17:00',lugar:'Despacho'}]:[]);
+  const t=num(a.seg.total);a.plan=[{id:uid('p'),fecha:sumar(-35),monto:t/2,concepto:'Anticipo (50%)',pagado:true,fechaPago:sumar(-35)},{id:uid('p'),fecha:sumar(arr?-3:20),monto:t/4,concepto:'Segunda parcialidad (25%)',pagado:false},{id:uid('p'),fecha:sumar(arr?27:50),monto:t/4,concepto:'Pago final (25%)',pagado:false}];
+  a.horas=arr?[{fecha:sumar(-30),horas:6,nota:'Estudio y demanda'},{fecha:sumar(-10),horas:3,nota:'Emplazamiento y seguimiento'}]:[{fecha:sumar(-20),horas:14,nota:'Demanda y anexos'},{fecha:sumar(-5),horas:8,nota:'Requerimiento y embargo'}];
+  a.gastos=arr?[{fecha:sumar(-25),concepto:'Copias certificadas',monto:1200}]:[{fecha:sumar(-15),concepto:'Actuario y traslados',monto:3500}];
+  guardar(a,false)}
+ const lb={tipo:'libro',id:uid('l'),cliente:c2,demo:true,vencimientos:[{id:uid('v'),concepto:'Renovar poder general para pleitos y cobranzas (ficticio)',fecha:sumar(40)},{id:uid('v'),concepto:'Renovar licencia municipal de funcionamiento',fecha:sumar(75)}],empresa:'Comercializadora del Bajío, S.A. de C.V.',rfc:'CBA-180315-XX0',
   historial:[{no:'1',acta:'Constitutiva',instrumento:'Escritura 4,512',fedatario:'Lic. Ana Sofía Treviño Lara, Notaria Pública 12 de Zapopan, Jal. (ficticia)',fechaInstr:'2018-03-15',acto:'Constitución',denominacion:'Comercializadora del Bajío, S.A. de C.V.',duracion:'99 años',domicilio:'Guadalajara, Jalisco',admon:'Consejo de Administración. Presidente: Héctor Lozano Ibarra; Secretario: Patricia Quintero Sánchez.',facAdmon:'Pleitos y cobranzas, actos de administración, actos de administración laboral, títulos de crédito, actos de dominio (conjunta Presidente y Secretario), otorgar y revocar poderes.',vigilancia:'Comisario: C.P. Raúl Mendoza Fuentes',apoderados:'Daniela Herrera Gómez; Iván Torres Peña',facApod:'Pleitos y cobranzas y actos de administración en materia laboral.',capital:'Capital fijo $50,000.00 representado por 500 acciones de $100.00 cada una.',tenencia:'Héctor Lozano Ibarra: 300 acciones serie A. Grupo Inversor Altos, S.A. de C.V.: 200 acciones serie A.',registro:'Folio mercantil electrónico 98765*1, Registro Público de Comercio de Guadalajara, 2 de abril de 2018.'},
    {no:'2',acta:'Extraordinaria',fechaActa:'2023-06-20',instrumento:'Escritura 9,870',fedatario:'Lic. Ana Sofía Treviño Lara, Notaria Pública 12 de Zapopan, Jal. (ficticia)',fechaInstr:'2023-07-05',acto:'Aumento de capital variable por $450,000.00 y nombramiento de apoderado',apoderados:'Se otorga poder general para actos de administración en materia fiscal a Mónica Ríos Delgado.',facApod:'Actos de administración ante SAT, IMSS e INFONAVIT.',capital:'Capital fijo $50,000.00; capital variable $450,000.00.',registro:'Folio mercantil electrónico 98765*1, 18 de julio de 2023.'}],
   asambleas:[{tipo:'Ordinaria anual',fecha:'2025-04-28',protocolizada:'No protocolizada',acuerdos:'Aprobación de estados financieros 2024. Ratificación del consejo.',obs:'Libro de actas al corriente.'},{tipo:'Extraordinaria',fecha:'2023-06-20',protocolizada:'Escritura 9,870',acuerdos:'Aumento de capital variable y nombramiento de apoderado fiscal.',obs:''}],

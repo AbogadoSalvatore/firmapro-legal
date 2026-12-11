@@ -18,7 +18,7 @@ Cada asunto sigue este flujo: **Consulta → Propuesta → Enviada → Aceptada 
 4. **Contrato de prestación de servicios.** Tiene el mismo alcance y las mismas exclusiones de la propuesta aceptada. Se descarga en Word.
 5. **Seguimiento.** Término con una casilla "verificado" que solo marca el abogado, honorarios, pagos, saldo y bitácora.
 6. **Me notificaron.** En el juzgado se toma foto del acuerdo con el celular, o se sube el PDF que llegó por correo (también se puede pegar o dictar el texto). La app explica qué se acordó y qué le toca al abogado. Funciona igual con el aviso de un servicio de monitoreo de boletines (como los que ya usa el abogado): propone un término (siempre sin verificar), y da el mensaje para el cliente y el borrador del escrito.
-7. **Borradores.** Informe al cliente, escrito de trámite, mensaje de cobro y correo.
+7. **Comunicación con el cliente.** Informe al cliente, mensaje de cobro y correo, redactados por la IA y revisados por el abogado. La app no redacta escritos judiciales: esos son trabajo del abogado.
 8. **Ficha del cliente y reporte quincenal.** Un cliente puede tener varios asuntos (civil, mercantil, corporativo…). Su ficha muestra todos sus asuntos y su estado de cuenta. Con un clic, la IA redacta el reporte quincenal de todos sus asuntos: movimientos del periodo, lo que sigue, próximos términos, la parte corporativa y el saldo. El reporte se descarga en Word. Cada 15 días la app avisa en Inicio a qué clientes toca mandárselo; con un clic se prepara, y al enviarlo por WhatsApp o correo se reinicia la cuenta. Cada reporte enviado queda guardado en la pestaña Reportes del libro azul, donde el cliente también lo consulta desde su portal.
 9. **Libro azul corporativo.** Por cada empresa cliente lleva:
    - historial corporativo, asambleas, control de contratos con sus vencimientos y control de socios;
@@ -26,6 +26,9 @@ Cada asunto sigue este flujo: **Consulta → Propuesta → Enviada → Aceptada 
    - captura con IA: se sube el PDF o las fotos de un poder, un acta ordinaria o extraordinaria, una protocolización, una escritura o un contrato. La IA lo agrega donde corresponde (historial, asambleas, contratos o socios) y todo queda "por revisar".
 10. **Portal del cliente.** El abogado da al cliente un usuario y una contraseña. El cliente consulta **solo** el libro azul de su empresa, sin poder modificarlo. Los renglones por revisar no se le muestran.
 11. **Mensajes por WhatsApp y por correo.** La lista de documentos, la propuesta, el mensaje de "Me notificaron", los borradores y el reporte quincenal se envían al cliente con un clic: se abre el chat de WhatsApp del cliente, o Gmail (o la app de correo del abogado), con el mensaje listo. El abogado revisa y envía; la bitácora lo anota.
+12. **Agenda con Google Calendar.** Términos, audiencias, citas, cobros y obligaciones corporativas en un solo lugar; cada uno pasa a Google Calendar con un clic.
+13. **Pagos y rentabilidad.** Calendario de parcialidades por asunto, pagos vencidos en Inicio, recordatorio de pago por WhatsApp y rentabilidad real de cada asunto (horas, gastos, cobrado y ganancia por hora contra la tarifa objetivo).
+14. **Calendario corporativo.** En el libro azul: asamblea ordinaria anual (art. 181 LGSM), beneficiario controlador, vencimiento de contratos y de poderes o licencias. El cliente también lo ve en su portal.
 
 ## Reglas de confianza
 
