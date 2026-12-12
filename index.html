@@ -368,6 +368,39 @@ function enviarWhatsApp(tel,texto){
  const n=telWa(tel);window.open(`https://wa.me/${n}?text=${encodeURIComponent(texto)}`,'_blank','noopener');
  toast(n?'Se abrió WhatsApp con el mensaje listo. Revísalo y envíalo.':'Se abrió WhatsApp. Elige al cliente; para que se abra directo, guarda su teléfono en su ficha.');
 }
+/* Estado de cuenta, recibo y recordatorios: cálculo exacto con reglas, sin IA */
+const esEmpresa=c=>/,|S\.\s?A\.|S\.\s?C\.|A\.\s?C\.|R\.\s?L\.|\bSAPI\b|\bS\.?A\.? de C\.?V\.?/i.test(c.nombre||'')||Object.values(S.libros).some(l=>l.cliente===c.id);
+const saludo=c=>esEmpresa(c)?'Buen día':'Hola '+(c.nombre||'').split(' ')[0];
+const firmaAb=()=>S.perfil.nombre?'\n'+S.perfil.nombre+(S.perfil.despacho?'\n'+S.perfil.despacho:''):'';
+function letras(n){n=Math.floor(Math.abs(n));if(!n)return 'cero';
+ const U=['','uno','dos','tres','cuatro','cinco','seis','siete','ocho','nueve','diez','once','doce','trece','catorce','quince','dieciséis','diecisiete','dieciocho','diecinueve','veinte','veintiuno','veintidós','veintitrés','veinticuatro','veinticinco','veintiséis','veintisiete','veintiocho','veintinueve'];
+ const D=['','','','treinta','cuarenta','cincuenta','sesenta','setenta','ochenta','noventa'],C=['','ciento','doscientos','trescientos','cuatrocientos','quinientos','seiscientos','setecientos','ochocientos','novecientos'];
+ const m99=x=>x<30?U[x]:D[Math.floor(x/10)]+(x%10?' y '+U[x%10]:''),m999=x=>x===100?'cien':(x>=100?C[Math.floor(x/100)]+(x%100?' ':''):'')+(x%100?m99(x%100):'');
+ const apoc=t=>t.replace(/veintiuno$/,'veintiún').replace(/uno$/,'un');
+ const mil=x=>{const t=Math.floor(x/1000),r=x%1000;return (t?(t===1?'mil':apoc(m999(t))+' mil')+(r?' ':''):'')+(r?m999(r):'')};
+ const M=Math.floor(n/1e6),r=n%1e6;return (M?(M===1?'un millón':apoc(mil(M))+' millones')+(r?' ':' de'):'')+(r?mil(r):'')}
+const cantLetra=n=>`${mxn(n)} (${letras(n).toUpperCase()} PESOS ${String(Math.round((n%1)*100)).padStart(2,'0')}/100 M.N.)`;
+const folioRec=x=>'R-'+String(x.fechaPago||hoy()).replace(/-/g,'')+'-'+String(x.id).slice(-4).toUpperCase();
+function edoCta(c){const as=Object.values(S.asuntos).filter(a=>a.cliente===c.id&&num(a.seg?.total)>0);
+ const filas=as.map(a=>({a,t:num(a.seg.total),p:num(a.seg.pagado),s:Math.max(0,num(a.seg.total)-num(a.seg.pagado))}));
+ const prox=as.flatMap(a=>(a.plan||[]).filter(x=>!x.pagado).map(x=>({a,x}))).sort((p,q)=>p.x.fecha.localeCompare(q.x.fecha)).slice(0,4);
+ return {filas,prox,tot:filas.reduce((s,f)=>s+f.t,0),pag:filas.reduce((s,f)=>s+f.p,0),sal:filas.reduce((s,f)=>s+f.s,0)}}
+function textoEdoCta(c,formal){const E=edoCta(c);
+ if(!E.filas.length)return '';
+ let t=formal?`ESTADO DE CUENTA\n${c.nombre}\nAl ${fLarga(hoy())}\n\n`:`${saludo(c)}, le comparto su estado de cuenta al ${fLarga(hoy())}:\n\n`;
+ t+=E.filas.map(f=>`• ${f.a.titulo}: honorarios ${mxn(f.t)} · pagado ${mxn(f.p)} · saldo ${mxn(f.s)}`).join('\n');
+ if(E.filas.length>1)t+=`\n\nTotal: honorarios ${mxn(E.tot)} · pagado ${mxn(E.pag)} · saldo ${mxn(E.sal)}`;
+ if(!E.sal)t+='\n\nSu cuenta está al corriente. ¡Muchas gracias!';
+ else{if(E.prox.length)t+='\n\nPróximos pagos:\n'+E.prox.map(({a,x})=>`• ${fLarga(x.fecha)}: ${mxn(num(x.monto))}${x.concepto?' · '+x.concepto:''}${dias(x.fecha)<0?' · VENCIDO':''}`).join('\n');
+  if(S.perfil.pagoDatos)t+='\n\nDatos para transferir: '+S.perfil.pagoDatos}
+ return t+(formal?'\n\nCualquier aclaración, quedo a sus órdenes.'+firmaAb():'\n\nCualquier duda, quedo a sus órdenes.'+firmaAb())}
+function textoRecibo(a,x){const c=S.clientes[a.cliente]||{},p=S.perfil,g=a.seg||{};
+ return `RECIBO DE PAGO\nFolio: ${folioRec(x)}\n${p.ciudad?p.ciudad+', a ':''}${fLarga(x.fechaPago||hoy())}\n\nRecibí de ${c.nombre||'el cliente'} la cantidad de ${cantLetra(num(x.monto))}, por concepto de ${x.concepto||'honorarios profesionales'}, correspondiente al asunto «${a.titulo}»${g.expediente?', expediente '+g.expediente:''}.\n\nHonorarios pactados: ${mxn(num(g.total))}\nPagado a la fecha: ${mxn(num(g.pagado))}\nSaldo pendiente: ${mxn(Math.max(0,num(g.total)-num(g.pagado)))}\n\n\n______________________________\n${p.nombre||''}${p.cedula?'\nCédula profesional '+p.cedula:''}${p.despacho?'\n'+p.despacho:''}\n\nEste recibo no es un comprobante fiscal (CFDI).`}
+function textoRecordatorio(a,x){const c=S.clientes[a.cliente]||{},n=dias(x.fecha);
+ const cu=(n===0?'hoy, ':n===1?'mañana, ':'el ')+fLarga(x.fecha)+(x.hora?' a las '+x.hora+' h':'');
+ const que=x.tipo==='Cita con el cliente'?'nuestra cita':x.tipo==='Junta'?'nuestra junta':x.tipo==='Otro'?(x.nota||'el compromiso'):'la '+x.tipo.toLowerCase();
+ const extra=(x.tipo==='Audiencia'||x.tipo==='Diligencia')?' Le pido llegar 20 minutos antes y traer su identificación oficial.':' Si necesita cambiarla, avíseme por favor.';
+ return `${saludo(c)}, le recuerdo que ${cu} tenemos ${que}${x.tipo!=='Otro'&&x.nota?' ('+x.nota+')':''} de su asunto «${a.titulo}»${x.lugar?', en '+x.lugar:''}.${extra}${firmaAb()}`}
 function enviarCorreo(para,asunto,cuerpo){
  const e=encodeURIComponent;
  if(S.perfil.correoCon==='app')location.href=`mailto:${e(para||'')}?subject=${e(asunto)}&body=${e(cuerpo)}`;
@@ -533,7 +566,7 @@ function vDatos(){
  const p=S.perfil;const f=(k,l,ph)=>`<div class="field"><label for="pf-${k}">${l}</label><input type="text" id="pf-${k}" data-pf="${k}" value="${esc(p[k]||'')}" placeholder="${ph}"></div>`;
  return `<div class="head"><h1>Mis datos</h1><p class="muted">Aparecen en tus propuestas y contratos. Se guardan al escribir.</p></div>
  <div class="card"><div class="grid2">${f('nombre','Nombre completo','Lic. Nombre Apellido')}${f('despacho','Despacho','Nombre del despacho (opcional)')}${f('cedula','Cédula profesional','Número de cédula')}${f('ciudad','Ciudad','Guadalajara, Jalisco')}</div>
- ${f('domicilio','Domicilio profesional','Calle, número, colonia, código postal')}${f('contacto','Teléfono y correo','Para firmar tus mensajes')}${f('tarifa','Tu tarifa objetivo por hora (MXN)','Ej.: 1500. Sirve para medir la rentabilidad de cada asunto')}
+ ${f('domicilio','Domicilio profesional','Calle, número, colonia, código postal')}${f('contacto','Teléfono y correo','Para firmar tus mensajes')}${f('tarifa','Tu tarifa objetivo por hora (MXN)','Ej.: 1500. Sirve para medir la rentabilidad de cada asunto')}${f('pagoDatos','Datos para que te paguen','Banco, CLABE y a nombre de quién. Salen en el estado de cuenta')}
  <div class="field"><label for="pf-correoCon">Los correos a clientes se envían con</label><select id="pf-correoCon" data-pf="correoCon"><option value="gmail">Gmail (en el navegador)</option><option value="app" ${p.correoCon==='app'?'selected':''}>Mi app de correo (Apple Mail, Outlook…)</option></select></div></div>${pie()}`;
 }
 function vAsunto(a){
@@ -601,7 +634,7 @@ ${tAgendaAsunto(a)}
 function tAgendaAsunto(a){const g=a.seg||{},ev=(a.eventos||[]).slice().sort((p,q)=>(p.fecha+p.hora).localeCompare(q.fecha+q.hora)),pl=(a.plan||[]).slice().sort((p,q)=>p.fecha.localeCompare(q.fecha)),R=rentab(a);
  return `<div class="sec card"><h2>Citas y audiencias</h2>
   ${ev.length?ev.map(x=>{const n=dias(x.fecha);return `<div class="term"><span class="dot ${n<0?'':semaforo(n)}" style="${n<0?'background:var(--line)':''}"></span><span><b>${esc(x.tipo)}</b>${x.nota?' · '+esc(x.nota):''}<br><span class="muted">${esc(fLarga(x.fecha))}${x.hora?' · '+esc(x.hora)+' h':''}${x.lugar?' · '+esc(x.lugar):''}</span></span>
-   <span class="row">${bCal(x.tipo+' · '+a.titulo,x.fecha,x.hora,(x.nota?x.nota+'\n':'')+'Cliente: '+nomCli(a)+(g.expediente?'\nExpediente '+g.expediente:''),x.lugar)}<button class="btn sm warn" data-act="ev-x" data-id="${x.id}">Quitar</button></span></div>`}).join(''):'<p class="muted">Sin citas ni audiencias.</p>'}
+   <span class="row">${n>=0?`<button class="btn sm gold" data-act="ev-wa" data-id="${x.id}">Recordar al cliente</button>`:''}${bCal(x.tipo+' · '+a.titulo,x.fecha,x.hora,(x.nota?x.nota+'\n':'')+'Cliente: '+nomCli(a)+(g.expediente?'\nExpediente '+g.expediente:''),x.lugar)}<button class="btn sm warn" data-act="ev-x" data-id="${x.id}">Quitar</button></span></div>`}).join(''):'<p class="muted">Sin citas ni audiencias.</p>'}
   <div class="grid2" style="margin-top:12px"><div class="field"><label for="ev-t">Qué es</label><select id="ev-t">${TIPOS_EV.map(t=>`<option>${t}</option>`).join('')}</select></div><div class="field"><label for="ev-n">Detalle (opcional)</label><input type="text" id="ev-n" placeholder="Ej.: audiencia preliminar"></div>
   <div class="field"><label for="ev-f">Fecha</label><input type="date" id="ev-f"></div><div class="field"><label for="ev-h">Hora</label><input type="time" id="ev-h"></div></div>
   <div class="field"><label for="ev-l">Lugar</label><input type="text" id="ev-l" placeholder="${esc(g.autoridad||'Juzgado o domicilio')}"></div>
@@ -610,7 +643,7 @@ function tAgendaAsunto(a){const g=a.seg||{},ev=(a.eventos||[]).slice().sort((p,q
   ${pl.length?pl.map(x=>rowPago(a,x,false)).join(''):'<p class="muted">Sin pagos programados.</p>'}
   <div class="grid2" style="margin-top:12px"><div class="field"><label for="pl-f">Fecha de pago</label><input type="date" id="pl-f"></div><div class="field"><label for="pl-m">Monto</label><input type="number" id="pl-m" placeholder="15000"></div></div>
   <div class="field"><label for="pl-c">Concepto</label><input type="text" id="pl-c" placeholder="Ej.: segunda parcialidad de honorarios"></div>
-  <div class="row"><button class="btn pri" data-act="pl-add">Programar pago</button></div></div>
+  <div class="row"><button class="btn pri" data-act="pl-add">Programar pago</button><button class="btn gold" data-act="edo-wa" data-c="${a.cliente}">Estado de cuenta por WhatsApp</button></div></div>
  <div class="sec card"><h2>Rentabilidad del asunto</h2>
   <div class="money"><div><span class="muted">Horas trabajadas</span><b>${R.hrs.toLocaleString('es-MX')}</b></div><div><span class="muted">Gastos</span><b>${mxn(R.gas)}</b></div><div><span class="muted">Cobrado</span><b>${mxn(R.cob)}</b></div><div><span class="muted">Ganancia</span><b style="color:${R.util<0?'var(--red)':'inherit'}">${mxn(R.util)}</b></div></div>
   <p style="margin:12px 0">${R.hrs?`Cada hora te está dejando <b>${mxn(R.xh)}</b>${R.meta?` · tu meta es ${mxn(R.meta)} <span class="badge ${R.xh>=R.meta?'ok':'nv'}">${R.xh>=R.meta?'Arriba de tu meta':'Abajo de tu meta'}</span>`:' · pon tu tarifa objetivo en <a href="#datos">Mis datos</a>'}`:'<span class="muted">Registra tus horas para saber cuánto te deja cada hora de este asunto.</span>'}</p>
@@ -620,7 +653,7 @@ function tAgendaAsunto(a){const g=a.seg||{},ev=(a.eventos||[]).slice().sort((p,q
    <div class="row" style="margin-top:8px;flex-wrap:nowrap"><input type="text" id="gs-c" placeholder="Concepto (copias, peritos, traslados)"><input type="number" id="gs-m" placeholder="Monto" style="max-width:120px"><button class="btn" data-act="gs-add">Agregar</button></div></div></div></div>`}
 function rowPago(a,x,conAsunto){const n=dias(x.fecha),c=S.clientes[a.cliente]||{};
  return `<div class="term"><span class="dot ${x.pagado?'g':n<0?'r':semaforo(n,15)}"></span><span><b>${mxn(num(x.monto))}</b> · ${esc(x.concepto||'Pago')} ${x.pagado?'<span class="badge ok">Pagado</span>':n<0?'<span class="badge nv">Vencido</span>':''}<br><span class="muted">${conAsunto?`<a href="#${a.id}" data-tab="seguimiento" style="color:inherit">${esc(nomCli(a))} · ${esc(a.titulo)}</a> · `:''}${esc(fLarga(x.fecha))}${x.pagado?'':' · '+cuando(n).replace('Vence','Se paga')}</span></span>
-  <span class="row">${x.pagado?`<button class="btn sm" data-act="pl-pag" data-a="${a.id}" data-id="${x.id}">Deshacer</button>`:`<button class="btn sm pri" data-act="pl-pag" data-a="${a.id}" data-id="${x.id}">Marcar pagado</button><button class="btn sm gold" data-act="pl-wa" data-a="${a.id}" data-id="${x.id}">Recordar por WhatsApp</button>${bCal('Cobro '+mxn(num(x.monto))+' · '+(c.nombre||''),x.fecha,'',(x.concepto||'')+' · '+a.titulo)}`}${conAsunto?'':`<button class="btn sm warn" data-act="pl-x" data-id="${x.id}">Quitar</button>`}</span></div>`}
+  <span class="row">${x.pagado?`<button class="btn sm gold" data-act="pl-cwa" data-a="${a.id}" data-id="${x.id}">Confirmar por WhatsApp</button><button class="btn sm" data-act="pl-rec" data-a="${a.id}" data-id="${x.id}">Recibo en Word</button><button class="btn sm" data-act="pl-pag" data-a="${a.id}" data-id="${x.id}">Deshacer</button>`:`<button class="btn sm pri" data-act="pl-pag" data-a="${a.id}" data-id="${x.id}">Marcar pagado</button><button class="btn sm gold" data-act="pl-wa" data-a="${a.id}" data-id="${x.id}">Recordar por WhatsApp</button>${bCal('Cobro '+mxn(num(x.monto))+' · '+(c.nombre||''),x.fecha,'',(x.concepto||'')+' · '+a.titulo)}`}${conAsunto?'':`<button class="btn sm warn" data-act="pl-x" data-id="${x.id}">Quitar</button>`}</span></div>`}
 function vAgenda(){const it=[];
  for(const a of AS()){const g=a.seg||{};
   if(a.etapa==='seguimiento'&&g.termino)it.push({f:g.termino,h:'',t:'Término: '+(g.terminoDesc||''),s:nomCli(a)+' · '+a.titulo,href:'#'+a.id,tab:'seguimiento',badge:g.verificado?'<span class="badge ok">Verificado</span>':'<span class="badge nv">Sin verificar</span>',cal:bCal('Término: '+(g.terminoDesc||'')+' · '+a.titulo,g.termino,'','Cliente: '+nomCli(a),g.autoridad)});
@@ -659,6 +692,7 @@ function vCliente(c){
  ${c.archivado?`<div class="notice"><p><b>Cliente archivado${c.archivadoEl?' el '+esc(fLarga(c.archivadoEl)):''}.</b> No aparece en tus listas, avisos, agenda ni pagos.</p><div class="row"><button class="btn sm pri" data-act="cl-rest" data-c="${c.id}">Restaurar</button><button class="btn sm warn" data-act="cl-del" data-c="${c.id}">Borrar para siempre</button></div></div>`:''}
  <div class="grid2" style="max-width:720px;margin-top:12px"><div class="field"><label for="cl-tel">WhatsApp del cliente</label><input type="tel" id="cl-tel" data-c="tel" value="${esc(c.tel||'')}" placeholder="33 1234 5678"></div><div class="field"><label for="cl-correo">Correo del cliente</label><input type="email" id="cl-correo" data-c="correo" value="${esc(c.correo||'')}" placeholder="cliente@correo.com"></div></div>
  <div class="money" style="margin:18px 0"><div><span class="muted">Honorarios pactados</span><b>${mxn(tot)}</b></div><div><span class="muted">Pagado</span><b>${mxn(pag)}</b></div><div><span class="muted">Saldo</span><b style="color:${tot-pag>0?'var(--red)':'inherit'}">${mxn(tot-pag)}</b></div></div>
+ ${tot?`<div class="row" style="margin:-6px 0 18px"><button class="btn gold" data-act="edo-wa" data-c="${c.id}">Estado de cuenta por WhatsApp</button><button class="btn" data-act="edo-word" data-c="${c.id}">Estado de cuenta en Word</button></div>`:''}
  <div class="sec"><h2>Asuntos</h2>${as.map(a=>{const n=a.seg?.termino&&a.etapa==='seguimiento'?dias(a.seg.termino):null;return `<a class="term" href="#${a.id}"><span class="dot ${n!=null?semaforo(n):''}" style="${n==null?'background:var(--line)':''}"></span><span><b>${esc(a.titulo)}</b><br><span class="muted">${esc(a.materia||a.servicio)} · ${ELAB[a.etapa]}${a.seg?.expediente?' · Exp. '+esc(a.seg.expediente):''}</span></span><span class="d">${n!=null?fCorta(a.seg.termino)+'<small>'+cuando(n)+'</small>':''}</span></a>`}).join('')||'<p class="muted">Sin asuntos.</p>'}
   ${lb?`<a class="term" href="#${lb.id}"><span class="dot" style="background:var(--gold)"></span><span><b>Libro azul</b><br><span class="muted">Corporativo · actualizado ${esc(lb.act||'')}</span></span><span class="d">Abrir</span></a>`:''}
   <div class="row" style="margin-top:12px"><button class="btn" data-act="otro" data-c="${c.id}">+ Otro asunto</button>${lb?'':`<button class="btn" data-act="mk-libro" data-c="${c.id}">+ Libro azul (empresa)</button>`}${c.archivado?'':`<button class="btn" data-act="cl-arch" data-c="${c.id}">Archivar cliente</button><button class="btn warn" data-act="cl-del" data-c="${c.id}">Borrar cliente</button>`}</div></div>
@@ -786,8 +820,13 @@ document.addEventListener('click',async e=>{
  if(act==='salir'){await sb.auth.signOut();location.hash='';location.reload();return}
  if(act==='mic'){if(!rec)return;if(b.classList.contains('live')){rec.stop();return}micTarget=b.dataset.t;try{rec.start()}catch(err){}return}
  if(act==='side'){document.body.classList.toggle('side');return}
- if(act==='pl-pag'||act==='pl-wa'){const ax=S.asuntos[b.dataset.a];const x=ax&&(ax.plan||[]).find(y=>y.id===b.dataset.id);if(!x)return;
-  if(act==='pl-wa'){const c=S.clientes[ax.cliente]||{};enviarWhatsApp(c.tel,`Hola ${(c.nombre||'').split(' ')[0]}, le escribo para recordarle que el ${fLarga(x.fecha)} corresponde el pago de ${mxn(num(x.monto))}${x.concepto?' ('+x.concepto+')':''} de su asunto «${ax.titulo}». Quedo a sus órdenes para cualquier duda.${S.perfil.nombre?'\n'+S.perfil.nombre:''}`);log(ax,'Recordatorio de pago enviado por WhatsApp: '+mxn(num(x.monto))+'.');guardar(ax,false);return}
+ if(act==='edo-wa'||act==='edo-word'){const cx=S.clientes[b.dataset.c];if(!cx)return;const t=textoEdoCta(cx,act==='edo-word');if(!t)return toast('Este cliente no tiene honorarios capturados');
+  if(act==='edo-word'){bajarWord(t,'Estado de cuenta - '+cx.nombre+' - '+hoy());return}
+  enviarWhatsApp(cx.tel,t);const a1=Object.values(S.asuntos).find(z=>z.cliente===cx.id&&num(z.seg?.total)>0);if(a1){log(a1,'Estado de cuenta enviado por WhatsApp.');guardar(a1,false)}return}
+ if(act==='pl-pag'||act==='pl-wa'||act==='pl-rec'||act==='pl-cwa'){const ax=S.asuntos[b.dataset.a];const x=ax&&(ax.plan||[]).find(y=>y.id===b.dataset.id);if(!x)return;
+  if(act==='pl-rec'){bajarWord(textoRecibo(ax,x),'Recibo '+folioRec(x)+' - '+((S.clientes[ax.cliente]||{}).nombre||''));return}
+  if(act==='pl-cwa'){const c=S.clientes[ax.cliente]||{},g=ax.seg||{},sal=Math.max(0,num(g.total)-num(g.pagado));enviarWhatsApp(c.tel,`${saludo(c)}, confirmo que recibí su pago de ${mxn(num(x.monto))} el ${fLarga(x.fechaPago||hoy())}${x.concepto?' por '+x.concepto:''}, de su asunto «${ax.titulo}». ${sal?'Su saldo pendiente es de '+mxn(sal)+'.':'Con este pago su cuenta queda al corriente.'} Folio de su recibo: ${folioRec(x)}. ¡Muchas gracias!${firmaAb()}`);log(ax,'Confirmación de pago enviada por WhatsApp: '+mxn(num(x.monto))+'.');guardar(ax,false);return}
+  if(act==='pl-wa'){const c=S.clientes[ax.cliente]||{};enviarWhatsApp(c.tel,`${saludo(c)}, le escribo para recordarle que el ${fLarga(x.fecha)} corresponde el pago de ${mxn(num(x.monto))}${x.concepto?' ('+x.concepto+')':''} de su asunto «${ax.titulo}». Quedo a sus órdenes para cualquier duda.${S.perfil.nombre?'\n'+S.perfil.nombre:''}`);log(ax,'Recordatorio de pago enviado por WhatsApp: '+mxn(num(x.monto))+'.');guardar(ax,false);return}
   ax.seg=ax.seg||{};x.pagado=!x.pagado;ax.seg.pagado=Math.max(0,num(ax.seg.pagado)+(x.pagado?1:-1)*num(x.monto));if(x.pagado)x.fechaPago=hoy();
   log(ax,(x.pagado?'Pago recibido: ':'Se deshizo el pago: ')+mxn(num(x.monto))+(x.concepto?' ('+x.concepto+')':'')+'.');guardar(ax);toast(x.pagado?'Pago registrado':'Pago marcado como pendiente');return}
  if(act==='cl-arch'||act==='cl-rest'||act==='cl-del'){const c=S.clientes[b.dataset.c];if(!c)return;
@@ -844,6 +883,7 @@ document.addEventListener('click',async e=>{
  if(!a)return;
  if(act==='wa'){copiar(textoDocs(a,'por aquí'));return}
  if(act==='ev-add'){const f=$('#ev-f').value;if(!f)return toast('Pon la fecha');const x={id:uid('e'),tipo:$('#ev-t').value,nota:$('#ev-n').value.trim(),fecha:f,hora:$('#ev-h').value,lugar:$('#ev-l').value.trim()};(a.eventos=a.eventos||[]).push(x);log(a,`${x.tipo} agendada: ${fLarga(f)}${x.hora?' '+x.hora+' h':''}.`);guardar(a);toast('Agregado. Dale «+ Google Calendar» para pasarlo a tu calendario.');return}
+ if(act==='ev-wa'){const x=(a.eventos||[]).find(y=>y.id===b.dataset.id);if(!x)return;enviarWhatsApp((S.clientes[a.cliente]||{}).tel,textoRecordatorio(a,x));log(a,`Recordatorio de ${x.tipo.toLowerCase()} enviado por WhatsApp.`);guardar(a,false);return}
  if(act==='ev-x'){a.eventos=(a.eventos||[]).filter(x=>x.id!==b.dataset.id);guardar(a);return}
  if(act==='pl-add'){const f=$('#pl-f').value,m=num($('#pl-m').value);if(!f||!m)return toast('Pon la fecha y el monto');(a.plan=a.plan||[]).push({id:uid('p'),fecha:f,monto:m,concepto:$('#pl-c').value.trim(),pagado:false});log(a,`Pago programado: ${mxn(m)} el ${fLarga(f)}.`);guardar(a);return}
  if(act==='pl-x'){a.plan=(a.plan||[]).filter(x=>x.id!==b.dataset.id);guardar(a);return}
@@ -859,7 +899,7 @@ document.addEventListener('click',async e=>{
  if(act==='gen-contrato')return conBoton(b,()=>generarContrato(a));
  if(act==='firmado'){a.etapa='seguimiento';log(a,'Contrato firmado. Inicia el seguimiento.');tab='seguimiento';guardar(a);return}
  if(act==='verif'){a.seg=a.seg||{};a.seg.verificado=b.checked;log(a,b.checked?`Término del ${a.seg.termino||'[FECHA]'} verificado por el abogado.`:'Se quitó la verificación del término.');guardar(a);return}
- if(act==='pago'){const v=num($('#pago').value);if(!v)return toast('Escribe el monto');a.seg=a.seg||{};a.seg.pagado=num(a.seg.pagado)+v;log(a,'Pago registrado: '+mxn(v)+'.');guardar(a);return}
+ if(act==='pago'){const v=num($('#pago').value);if(!v)return toast('Escribe el monto');a.seg=a.seg||{};a.seg.pagado=num(a.seg.pagado)+v;(a.plan=a.plan||[]).push({id:uid('p'),fecha:hoy(),monto:v,concepto:'Pago de honorarios',pagado:true,fechaPago:hoy()});log(a,'Pago registrado: '+mxn(v)+'.');guardar(a);return}
  if(act==='nota'){const v=$('#nota').value.trim();if(!v)return;log(a,v);guardar(a);return}
  if(act==='notif')return conBoton(b,()=>analizarAcuerdo(a));
  if(act==='concluir'){if(!await ask('¿Concluir este asunto? Su historial se conserva.','Concluir'))return;a.etapa='concluido';log(a,'Asunto concluido.');guardar(a);return}
